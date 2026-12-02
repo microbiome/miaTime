@@ -28,6 +28,9 @@ NULL
 #' \code{\link[TreeSummarizedExperiment:TreeSummarizedExperiment-class]{TreeSummarizedExperiment}}
 #' object.
 #' Some of the subjects also have short time series.
+#' In 11 pairs of samples of \code{atlas1006}, the counts are identical; each
+#' pair is one subject at time 0 and 0.2. The time-0.2 sample of each pair is
+#' removed, leaving 1140 samples.
 #' @docType data
 #' @author Leo Lahti
 #' @return Loads the data set in R.
@@ -51,7 +54,9 @@ NULL
 #' @details The data is available also on
 #' \url{https://www.nature.com/articles/s41467-021-27098-7#Sec43}
 #' The data contains 713 fecal samples from 20 Belgian women collected
-#' over six weeks.
+#' over six weeks. The object has the 873 samples of Supplementary Data 1 of
+#' the paper; 179 of them have no profile (\code{NA} in the source). The
+#' \code{counts} assay holds the quantitative microbiome profiles (QMP).
 #' The current implementation in \pkg{miaTime} provides this as
 #' \code{\link[TreeSummarizedExperiment:TreeSummarizedExperiment-class]{TreeSummarizedExperiment}}
 #' object.
@@ -64,6 +69,37 @@ NULL
 #' research.
 #' Nat Commun 12, 6740 (2021). https://doi.org/10.1038/s41467-021-27098-7
 #' @usage data(temporalMicrobiome20)
+#' @format The data set in
+#' \code{\link[TreeSummarizedExperiment:TreeSummarizedExperiment-class]{TreeSummarizedExperiment}}
+#' format.
+#' @keywords data
+#'
+NULL
+
+#' @title Moving Pictures of the Human Microbiome
+#' @description This time-series data set contains 16S rRNA gene profiles of
+#' two adults (\code{host_subject_id} F4 and M3) sampled at four body sites
+#' (\code{common_sample_site}: feces, left palm, right palm and tongue),
+#' mostly daily.
+#' @name MovingPictures
+#' @details The data contains 1967 samples, taken over 186 days for F4 and
+#' 445 days for M3 (\code{days_since_experiment_start}). The OTUs of the
+#' source are agglomerated to genus; OTUs without a genus are kept at their
+#' lowest assigned rank, so no reads are lost. The result has 1650 features and a
+#' matching phylogenetic tree. The original study marked 13 samples as
+#' mislabeled (\code{mislabeled}).
+#'
+#' The data come from the \code{MovingPictures} phyloseq object of the MicrobeDS
+#' package (\url{https://github.com/twbattaglia/MicrobeDS}, CC0), from Qiita
+#' study 550. The script \code{inst/scripts/MovingPictures.R} prepares the
+#' object.
+#' @docType data
+#' @return Loads the data set in R.
+#' @references
+#' Caporaso JG, Lauber CL, Costello EK, et al. Moving pictures of the human
+#' microbiome. Genome Biology 12, R50 (2011).
+#' https://doi.org/10.1186/gb-2011-12-5-r50
+#' @usage data(MovingPictures)
 #' @format The data set in
 #' \code{\link[TreeSummarizedExperiment:TreeSummarizedExperiment-class]{TreeSummarizedExperiment}}
 #' format.
