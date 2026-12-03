@@ -2,6 +2,9 @@ Changes in version 1.5.x
 + Added getVariogram
 + Added getVariogramModel
 
+Changes in version 1.5.2 (2026-12-03)
++ Added getRankShift and addRankShift
+
 Changes in version 1.3.7 (2026-11-20)
 + getBimodality: the coefficient uses excess kurtosis, as documented in Shade et al. 2014
 + Added the MovingPictures dataset
