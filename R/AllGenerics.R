@@ -66,6 +66,16 @@ setGeneric("addSurvival", signature = "x", function(x, ...)
 setGeneric("getSamplingSummary", signature = "x", function(x, ...)
     standardGeneric("getSamplingSummary"))
 
+#' @rdname getAutocorrelation
+#' @export
+setGeneric("getAutocorrelation", signature = "x", function(x, ...)
+    standardGeneric("getAutocorrelation"))
+
+#' @rdname getAutocorrelation
+#' @export
+setGeneric("addAutocorrelation", signature = "x", function(x, ...)
+    standardGeneric("addAutocorrelation"))
+
 #' @rdname getRankShift
 #' @export
 setGeneric("getRankShift", signature = "x", function(x, ...)
