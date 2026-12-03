@@ -6,6 +6,7 @@ reference:
   - getBaselineDivergence
   - getStepwiseDivergence
   - getTurnover
+  - getRankShift
 
 - title: Feature dynamics
   contents:
