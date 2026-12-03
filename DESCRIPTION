@@ -26,9 +26,11 @@ Depends:
     R (>= 4.5.0),
     mia
 Imports:
+    BiocParallel,
     dplyr,
     glmnet,
     methods,
+    minpack.lm,
     S4Vectors,
     SingleCellExperiment,
     stats,
