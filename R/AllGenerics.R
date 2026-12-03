@@ -75,3 +75,13 @@ setGeneric("getAutocorrelation", signature = "x", function(x, ...)
 #' @export
 setGeneric("addAutocorrelation", signature = "x", function(x, ...)
     standardGeneric("addAutocorrelation"))
+
+#' @rdname getRankShift
+#' @export
+setGeneric("getRankShift", signature = "x", function(x, ...)
+    standardGeneric("getRankShift"))
+
+#' @rdname getRankShift
+#' @export
+setGeneric("addRankShift", signature = "x", function(x, ...)
+    standardGeneric("addRankShift"))
