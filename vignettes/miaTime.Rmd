@@ -178,7 +178,8 @@ plotSeries(
     col.var = "rank_shift",
     time.col = "Time_hr_num",
     facet.by = "StudyIdentifier"
-)
+) +
+    geom_vline(xintercept = c(152, 248), linetype = "dashed") 
 ```
 
 The ranks change most in the first day, while the community assembles. In
