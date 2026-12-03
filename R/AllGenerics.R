@@ -80,3 +80,13 @@ setGeneric("addVariogram", signature = "x", function(x, ...)
 #' @export
 setGeneric("getVariogramContribution", signature = "x", function(x, ...)
     standardGeneric("getVariogramContribution"))
+
+#' @rdname getRankShift
+#' @export
+setGeneric("getRankShift", signature = "x", function(x, ...)
+    standardGeneric("getRankShift"))
+
+#' @rdname getRankShift
+#' @export
+setGeneric("addRankShift", signature = "x", function(x, ...)
+    standardGeneric("addRankShift"))
