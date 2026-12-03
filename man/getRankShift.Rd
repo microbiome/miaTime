@@ -83,11 +83,13 @@ tse <- addRankShift(minimalgut, time.col = "Time_hr_num",
 
 # Rank shift over time in each bioreactor; the first samples have no
 # previous sample
-library(ggplot2)
-df <- as.data.frame(colData(tse))
-df <- df[!is.na(df[["rank_shift"]]), ]
-ggplot(df, aes(x = Time_hr_num, y = rank_shift, colour = StudyIdentifier)) +
-    geom_line()
+library(miaViz)
+plotSeries(
+    tse,
+    col.var = "rank_shift",
+    time.col = "Time_hr_num",
+    facet.by = "StudyIdentifier"
+)
 
 }
 \references{

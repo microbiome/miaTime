@@ -46,11 +46,13 @@
 #'
 #' # Rank shift over time in each bioreactor; the first samples have no
 #' # previous sample
-#' library(ggplot2)
-#' df <- as.data.frame(colData(tse))
-#' df <- df[!is.na(df[["rank_shift"]]), ]
-#' ggplot(df, aes(x = Time_hr_num, y = rank_shift, colour = StudyIdentifier)) +
-#'     geom_line()
+#' library(miaViz)
+#' plotSeries(
+#'     tse,
+#'     col.var = "rank_shift",
+#'     time.col = "Time_hr_num",
+#'     facet.by = "StudyIdentifier"
+#' )
 #'
 #' @seealso
 #' \code{\link[miaTime:getStepwiseDivergence]{getStepwiseDivergence()}}
@@ -122,5 +124,10 @@ setMethod("addRankShift", signature = c(x = "SummarizedExperiment"),
     if( !any(present) ){
         return(NA_real_)
     }
-    return(mean(abs(rank(a[present]) - rank(b[present]))))
+    a <- a[present]
+    b <- b[present]
+    a_rank <- a |> rank()
+    b_rank <- b |> rank()
+    mean_shift <- abs(a_rank - b_rank) |> mean()
+    return(mean_shift)
 }

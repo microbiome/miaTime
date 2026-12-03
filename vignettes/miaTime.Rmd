@@ -173,14 +173,12 @@ tse <- minimalgut
 
 tse <- addRankShift(tse, time.col = "Time.hr", group = "StudyIdentifier")
 
-# The first sample of each bioreactor has no previous sample
-df <- as.data.frame(colData(tse))
-df <- df[!is.na(df[["rank_shift"]]), ]
-
-ggplot(df, aes(x = Time.hr, y = rank_shift, colour = StudyIdentifier)) +
-    geom_line() +
-    geom_vline(xintercept = c(152, 248), linetype = "dashed") +
-    labs(x = "Time (h)", y = "Mean rank shift", colour = "Bioreactor")
+plotSeries(
+    tse,
+    col.var = "rank_shift",
+    time.col = "Time_hr_num",
+    facet.by = "StudyIdentifier"
+)
 ```
 
 The ranks change most in the first day, while the community assembles. In
