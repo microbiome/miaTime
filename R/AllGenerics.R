@@ -66,6 +66,16 @@ setGeneric("addSurvival", signature = "x", function(x, ...)
 setGeneric("getSamplingSummary", signature = "x", function(x, ...)
     standardGeneric("getSamplingSummary"))
 
+#' @rdname getFeatureIndices
+#' @export
+setGeneric("getFeatureIndices", signature = "x", function(x, ...)
+    standardGeneric("getFeatureIndices"))
+
+#' @rdname getFeatureIndices
+#' @export
+setGeneric("addFeatureIndices", signature = "x", function(x, ...)
+    standardGeneric("addFeatureIndices"))
+
 #' @rdname getRankShift
 #' @export
 setGeneric("getRankShift", signature = "x", function(x, ...)
