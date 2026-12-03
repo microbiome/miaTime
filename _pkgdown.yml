@@ -7,6 +7,10 @@ reference:
   - getStepwiseDivergence
   - getRankShift
 
+- title: Variogram
+  contents:
+  - getVariogram
+
 - title: Feature dynamics
   contents:
   - getShortTermChange
