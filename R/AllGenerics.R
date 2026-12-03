@@ -75,3 +75,13 @@ setGeneric("getFeatureIndices", signature = "x", function(x, ...)
 #' @export
 setGeneric("addFeatureIndices", signature = "x", function(x, ...)
     standardGeneric("addFeatureIndices"))
+
+#' @rdname getRankShift
+#' @export
+setGeneric("getRankShift", signature = "x", function(x, ...)
+    standardGeneric("getRankShift"))
+
+#' @rdname getRankShift
+#' @export
+setGeneric("addRankShift", signature = "x", function(x, ...)
+    standardGeneric("addRankShift"))
