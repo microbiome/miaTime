@@ -27,6 +27,7 @@ Depends:
     mia
 Imports:
     dplyr,
+    ggplot2,
     glmnet,
     methods,
     S4Vectors,
@@ -39,7 +40,6 @@ Imports:
 Suggests:
     BiocStyle,
     devtools,
-    ggplot2,
     knitr,
     lubridate,
     miaViz,

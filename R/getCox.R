@@ -41,6 +41,9 @@
 #' for features not in the model), the risk scores to \code{colData}, and the
 #' full results to \code{metadata}.
 #'
+#' @param x A \code{SummarizedExperiment} object. For \code{plot()}, the
+#' result of \code{getCox()}.
+#'
 #' @param time.col \code{Character scalar}. Column name in \code{colData(x)}
 #' representing time to event or follow-up time. Must be numeric.
 #'
@@ -87,7 +90,13 @@
 #'
 #' @inheritParams addBaselineDivergence
 #'
-#' @return \code{getCox()} returns a list with model summaries:
+#' @param type \code{Character scalar}. What \code{plot()} shows:
+#' \code{"coef"} for the coefficients of the features in the model, or
+#' \code{"survival"} for Kaplan-Meier curves of the samples with risk scores
+#' above and below the median. (Default: \code{"coef"})
+#'
+#' @return \code{getCox()} returns a list of class \code{"miatime_cox"} with
+#' model summaries:
 #' \itemize{
 #'   \item \code{coef}: estimated model coefficients
 #'   \item \code{risk_scores}: predicted risk scores
@@ -95,8 +104,11 @@
 #'   \item \code{c_index_cv_mean}: mean cross-validated C-index (if penalized)
 #'   \item \code{c_index_cv_sd}: SD of cross-validated C-index (if penalized)
 #'   \item \code{fit}: fitted model object (coxph or cv.glmnet)
+#'   \item \code{time}, \code{event}: time to event and event status of the
+#'   samples
 #' }
 #' \code{addCox()} returns \code{x} with the results added.
+#' \code{plot()} returns a \code{ggplot} object.
 #'
 #' @seealso \code{\link[coda4microbiome]{coda_coxnet}},
 #' \code{\link[glmnet]{cv.glmnet}}
@@ -117,28 +129,15 @@
 #'     time.col = "event_time", event.col = "event"
 #' )
 #'
-#' # Features in the model, by coefficient, and the concordance index
-#' coefs <- rowData(tse)[["cox_coef"]]
-#' names(coefs) <- rownames(tse)
-#' coefs <- sort(coefs[!is.na(coefs) & coefs != 0])
-#' data.frame(feature = names(coefs), coefficient = unname(coefs))
-#' metadata(tse)[["cox"]][["c_index"]]
-#'
-#' # The coefficients
-#' op <- par(mar = c(4, 14, 1, 1))
-#' barplot(coefs, horiz = TRUE, las = 1, xlab = "Coefficient")
-#' par(op)
+#' # The concordance index and the coefficients of the features in the model
+#' res <- metadata(tse)[["cox"]]
+#' res[["c_index"]]
+#' plot(res)
 #'
 #' # Time to event of samples with risk scores above and below the median;
 #' # the scores come from the data the model was fitted to, so the separation
 #' # is optimistic
-#' df <- data.frame(time = tse$event_time, event = tse$event,
-#'     risk = ifelse(tse$cox_risk_score > median(tse$cox_risk_score),
-#'         "high", "low"))
-#' km <- survival::survfit(survival::Surv(time, event) ~ risk, data = df)
-#' plot(km, col = c("red", "blue"), xlab = "Time", ylab = "Without event")
-#' legend("bottomleft", legend = c("high risk", "low risk"),
-#'     col = c("red", "blue"), lty = 1)
+#' plot(res, type = "survival")
 #'
 NULL
 
@@ -181,9 +180,60 @@ setMethod("getCox", signature(x = "SummarizedExperiment"),
         args <- c(args, list(...))
         # Fit survival model
         res <- do.call(.calc_survival, args)
+        # Keep the outcome for plotting
+        res[["time"]] <- args[["time"]]
+        res[["event"]] <- args[["status"]]
+        class(res) <- c("miatime_cox", class(res))
         return(res)
     }
 )
+
+#' @rdname getCox
+#' @importFrom ggplot2 ggplot aes .data geom_segment geom_point geom_step labs
+#'     theme_minimal
+#' @importFrom survival Surv survfit
+#' @importFrom stats median
+#' @export
+plot.miatime_cox <- function(x, type = c("coef", "survival"), ...){
+    type <- match.arg(type)
+    if( type == "coef" ){
+        coefs <- sort(x[["coef"]][x[["coef"]] != 0])
+        if( length(coefs) == 0L ){
+            stop("The model has no features with a nonzero coefficient.",
+                call. = FALSE)
+        }
+        df <- data.frame(
+            feature = factor(names(coefs), levels = names(coefs)),
+            coef = unname(coefs))
+        p <- ggplot(df, aes(x = .data[["coef"]], y = .data[["feature"]])) +
+            geom_segment(aes(x = 0, xend = .data[["coef"]],
+                yend = .data[["feature"]])) +
+            geom_point() +
+            labs(x = "Coefficient", y = NULL) +
+            theme_minimal()
+    } else {
+        risk <- ifelse(
+            x[["risk_scores"]] > median(x[["risk_scores"]]), "high", "low")
+        if( length(unique(risk)) < 2L ){
+            stop("The risk scores do not split the samples into two groups.",
+                call. = FALSE)
+        }
+        df <- data.frame(time = x[["time"]], event = x[["event"]], risk = risk)
+        km <- survfit(Surv(time, event) ~ risk, data = df)
+        # Each curve starts from all samples without the event at time 0
+        groups <- sub("^risk=", "", names(km[["strata"]]))
+        df <- data.frame(
+            time = c(rep(0, length(groups)), km[["time"]]),
+            surv = c(rep(1, length(groups)), km[["surv"]]),
+            risk = c(groups, rep(groups, km[["strata"]])))
+        p <- ggplot(df, aes(x = .data[["time"]], y = .data[["surv"]],
+                colour = .data[["risk"]])) +
+            geom_step() +
+            labs(x = "Time", y = "Without event", colour = "Risk") +
+            theme_minimal()
+    }
+    return(p)
+}
 
 ############################# Internal helpers #################################
 
@@ -415,7 +465,7 @@ setMethod("getCox", signature(x = "SummarizedExperiment"),
         # If such lambdas exist, choose the lambda for model that has
         # highest number of taxa.
         if( length(valid) > 0L ){
-            lambda <- fit[["glmnet.fit"]][max(valid), "lambda"]
+            lambda <- fit[["glmnet.fit"]][["lambda"]][max(valid)]
         }
     }
     # Handle lambda selection by name

@@ -396,3 +396,53 @@ test_that("addCox adds coefficients, risk scores and results", {
     expect_equal(tse[["cox_risk_score"]], res$risk_scores)
     expect_equal(metadata(tse)[["cox"]]$c_index, res$c_index)
 })
+
+test_that("getSurvival and addSurvival are deprecated wrappers", {
+    data(crohn_survival)
+    tse <- transformAssay(crohn_survival, method = "relabundance")
+
+    set.seed(1)
+    res <- getCox(
+        tse, assay.type = "relabundance",
+        time.col = "event_time", event.col = "event", max.features = 3)
+    set.seed(1)
+    expect_warning(
+        res_old <- getSurvival(
+            tse, assay.type = "relabundance",
+            time.col = "event_time", event.col = "event", nvar = 3),
+        "deprecated")
+    expect_equal(res_old$coef, res$coef)
+
+    set.seed(1)
+    expect_warning(
+        tse_old <- addSurvival(
+            tse, assay.type = "relabundance",
+            time.col = "event_time", event.col = "event", nvar = 3),
+        "deprecated")
+    expect_equal(tse_old[["survival_risk_score"]], res$risk_scores)
+    expect_equal(metadata(tse_old)[["survival"]]$coef, res$coef)
+})
+
+test_that("plot shows the coefficients and the survival curves", {
+    data(crohn_survival)
+    tse <- transformAssay(crohn_survival, method = "relabundance")
+    set.seed(1)
+    res <- getCox(
+        tse, assay.type = "relabundance",
+        time.col = "event_time", event.col = "event")
+
+    expect_s3_class(res, "miatime_cox")
+    expect_equal(res$time, tse$event_time)
+    expect_equal(res$event, as.numeric(tse$event))
+
+    p <- plot(res)
+    expect_s3_class(p, "ggplot")
+    expect_setequal(as.character(p$data$feature), names(res$coef))
+
+    p <- plot(res, type = "survival")
+    expect_s3_class(p, "ggplot")
+    expect_setequal(unique(p$data$risk), c("high", "low"))
+    expect_true(all(p$data$surv >= 0 & p$data$surv <= 1))
+
+    expect_error(plot(res, type = "wrong"))
+})

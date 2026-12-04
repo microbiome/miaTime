@@ -5,6 +5,7 @@
 \alias{addCox}
 \alias{addCox,SummarizedExperiment-method}
 \alias{getCox,SummarizedExperiment-method}
+\alias{plot.miatime_cox}
 \title{Survival analysis}
 \usage{
 getCox(x, ...)
@@ -20,11 +21,12 @@ addCox(x, ...)
 )
 
 \S4method{getCox}{SummarizedExperiment}(x, time.col, event.col, assay.type = "counts", col.var = NULL, ...)
+
+\method{plot}{miatime_cox}(x, type = c("coef", "survival"), ...)
 }
 \arguments{
-\item{x}{A
-\code{\link[SummarizedExperiment:SummarizedExperiment-class]{SummarizedExperiment}}
-object.}
+\item{x}{A \code{SummarizedExperiment} object. For \code{plot()}, the
+result of \code{getCox()}.}
 
 \item{...}{additional arguments.
 \itemize{
@@ -72,9 +74,15 @@ used in the dissimilarity estimation. (Default: \code{"counts"})}
 \item{col.var}{\code{Character vector}. Optional. Specifies covariate
 columns in \code{colData(x)} to adjust for in the survival model.
 (Default: \code{NULL})}
+
+\item{type}{\code{Character scalar}. What \code{plot()} shows:
+\code{"coef"} for the coefficients of the features in the model, or
+\code{"survival"} for Kaplan-Meier curves of the samples with risk scores
+above and below the median. (Default: \code{"coef"})}
 }
 \value{
-\code{getCox()} returns a list with model summaries:
+\code{getCox()} returns a list of class \code{"miatime_cox"} with
+model summaries:
 \itemize{
 \item \code{coef}: estimated model coefficients
 \item \code{risk_scores}: predicted risk scores
@@ -82,8 +90,11 @@ columns in \code{colData(x)} to adjust for in the survival model.
 \item \code{c_index_cv_mean}: mean cross-validated C-index (if penalized)
 \item \code{c_index_cv_sd}: SD of cross-validated C-index (if penalized)
 \item \code{fit}: fitted model object (coxph or cv.glmnet)
+\item \code{time}, \code{event}: time to event and event status of the
+samples
 }
 \code{addCox()} returns \code{x} with the results added.
+\code{plot()} returns a \code{ggplot} object.
 }
 \description{
 Fit a (penalized) Cox proportional hazards model on microbiome data contained
@@ -130,28 +141,15 @@ tse <- addCox(
     time.col = "event_time", event.col = "event"
 )
 
-# Features in the model, by coefficient, and the concordance index
-coefs <- rowData(tse)[["cox_coef"]]
-names(coefs) <- rownames(tse)
-coefs <- sort(coefs[!is.na(coefs) & coefs != 0])
-data.frame(feature = names(coefs), coefficient = unname(coefs))
-metadata(tse)[["cox"]][["c_index"]]
-
-# The coefficients
-op <- par(mar = c(4, 14, 1, 1))
-barplot(coefs, horiz = TRUE, las = 1, xlab = "Coefficient")
-par(op)
+# The concordance index and the coefficients of the features in the model
+res <- metadata(tse)[["cox"]]
+res[["c_index"]]
+plot(res)
 
 # Time to event of samples with risk scores above and below the median;
 # the scores come from the data the model was fitted to, so the separation
 # is optimistic
-df <- data.frame(time = tse$event_time, event = tse$event,
-    risk = ifelse(tse$cox_risk_score > median(tse$cox_risk_score),
-        "high", "low"))
-km <- survival::survfit(survival::Surv(time, event) ~ risk, data = df)
-plot(km, col = c("red", "blue"), xlab = "Time", ylab = "Without event")
-legend("bottomleft", legend = c("high risk", "low risk"),
-    col = c("red", "blue"), lty = 1)
+plot(res, type = "survival")
 
 }
 \references{

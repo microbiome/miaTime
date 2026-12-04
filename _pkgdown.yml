@@ -35,3 +35,7 @@ reference:
 - title: Package
   contents:
   - miaTime-package
+
+- title: Deprecated
+  contents:
+  - deprecate
