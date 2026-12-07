@@ -1,4 +1,4 @@
-Changes in version 1.5.x
+Changes in version 1.5.3 (2026-12-07)
 + getCox and addCox replace getSurvival and addSurvival, which are deprecated; nvar is now max.features
 + getCox results have a plot() method for the coefficients and for the survival curves of high and low risk samples
 + getCox: max.features (nvar in getSurvival) failed with "incorrect number of dimensions"
