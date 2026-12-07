@@ -1,5 +1,5 @@
 #' @name
-#' getSurvival
+#' getCox
 #'
 #' @export
 #'
@@ -13,7 +13,7 @@
 #' (e.g. with \code{mia::transformAssay()}).
 #'
 #' @details
-#' \code{getSurvival()} fits a Cox proportional hazards model with the
+#' \code{getCox()} fits a Cox proportional hazards model with the
 #' features of \code{assay.type} as predictors. By default
 #' (\code{penalized = TRUE}), an elastic net penalized model is fitted with
 #' \code{glmnet::cv.glmnet()}, and the penalty is selected by
@@ -37,9 +37,12 @@
 #' available from \code{fit}. Risk scores and C-index are calculated from the
 #' fitted model and are not affected by the rescaling.
 #'
-#' \code{addSurvival()} adds the coefficients to \code{rowData} (\code{NA}
+#' \code{addCox()} adds the coefficients to \code{rowData} (\code{NA}
 #' for features not in the model), the risk scores to \code{colData}, and the
 #' full results to \code{metadata}.
+#'
+#' @param x A \code{SummarizedExperiment} object. For \code{plot()}, the
+#' result of \code{getCox()}.
 #'
 #' @param time.col \code{Character scalar}. Column name in \code{colData(x)}
 #' representing time to event or follow-up time. Must be numeric.
@@ -72,8 +75,9 @@
 #'   \item \code{nfolds}: \code{Integer scalar}. Number of cross-validation
 #'   folds for \code{cv.glmnet}. (Default: \code{10})
 #'
-#'   \item \code{nvar}: \code{Integer scalar}. Optional. Maximum number of
-#'   variables (log-ratios) to include in the model. (Default: \code{NULL})
+#'   \item \code{max.features}: \code{Integer scalar}. Optional. Maximum
+#'   number of features (log-ratios) to include in the model.
+#'   (Default: \code{NULL})
 #'
 #'   \item \code{coef.threshold}: \code{Numeric scalar}. Minimum absolute value
 #'   for a coefficient to be included in the final model. (Default: \code{0})
@@ -82,11 +86,17 @@
 #' @param name \code{Character vector} of length 3. Names for the
 #' coefficients in \code{rowData}, the risk scores in \code{colData} and the
 #' full results in \code{metadata}.
-#' (Default: \code{c("survival_coef", "survival_risk_score", "survival")})
+#' (Default: \code{c("cox_coef", "cox_risk_score", "cox")})
 #'
 #' @inheritParams addBaselineDivergence
 #'
-#' @return \code{getSurvival()} returns a list with model summaries:
+#' @param type \code{Character scalar}. What \code{plot()} shows:
+#' \code{"coef"} for the coefficients of the features in the model, or
+#' \code{"survival"} for Kaplan-Meier curves of the samples with risk scores
+#' above and below the median. (Default: \code{"coef"})
+#'
+#' @return \code{getCox()} returns a list of class \code{"miatime_cox"} with
+#' model summaries:
 #' \itemize{
 #'   \item \code{coef}: estimated model coefficients
 #'   \item \code{risk_scores}: predicted risk scores
@@ -94,8 +104,11 @@
 #'   \item \code{c_index_cv_mean}: mean cross-validated C-index (if penalized)
 #'   \item \code{c_index_cv_sd}: SD of cross-validated C-index (if penalized)
 #'   \item \code{fit}: fitted model object (coxph or cv.glmnet)
+#'   \item \code{time}, \code{event}: time to event and event status of the
+#'   samples
 #' }
-#' \code{addSurvival()} returns \code{x} with the results added.
+#' \code{addCox()} returns \code{x} with the results added.
+#' \code{plot()} returns a \code{ggplot} object.
 #'
 #' @seealso \code{\link[coda4microbiome]{coda_coxnet}},
 #' \code{\link[glmnet]{cv.glmnet}}
@@ -110,26 +123,37 @@
 #' data(crohn_survival)
 #' tse <- crohn_survival
 #' tse <- transformAssay(tse, method = "relabundance")
-#' fit <- getSurvival(
+#' set.seed(1)
+#' tse <- addCox(
 #'     tse, assay.type = "relabundance",
 #'     time.col = "event_time", event.col = "event"
 #' )
 #'
+#' # The concordance index and the coefficients of the features in the model
+#' res <- metadata(tse)[["cox"]]
+#' res[["c_index"]]
+#' plot(res)
+#'
+#' # Time to event of samples with risk scores above and below the median;
+#' # the scores come from the data the model was fitted to, so the separation
+#' # is optimistic
+#' plot(res, type = "survival")
+#'
 NULL
 
-#' @rdname getSurvival
+#' @rdname getCox
 #' @export
-setMethod("addSurvival", signature = c(x = "SummarizedExperiment"),
+setMethod("addCox", signature = c(x = "SummarizedExperiment"),
     function(
         x, time.col, event.col,
-        name = c("survival_coef", "survival_risk_score", "survival"), ...){
+        name = c("cox_coef", "cox_risk_score", "cox"), ...){
         .check_input(name, "character vector", length = 3L)
         x <- .check_and_get_altExp(x, ...)
         # Run analysis
         args <- c(
             list(x = x, time.col = time.col, event.col = event.col),
             list(...)[!names(list(...)) %in% c("altexp")])
-        res <- do.call(getSurvival, args)
+        res <- do.call(getCox, args)
         # Add feature coefficients to rowData. Features that are not in the
         # model get NA.
         coefs <- unname(res[["coef"]][rownames(x)])
@@ -142,9 +166,9 @@ setMethod("addSurvival", signature = c(x = "SummarizedExperiment"),
     }
 )
 
-#' @rdname getSurvival
+#' @rdname getCox
 #' @export
-setMethod("getSurvival", signature(x = "SummarizedExperiment"),
+setMethod("getCox", signature(x = "SummarizedExperiment"),
     function(x, time.col, event.col, assay.type = "counts", col.var = NULL,
         ...){
         # Input checks
@@ -156,9 +180,30 @@ setMethod("getSurvival", signature(x = "SummarizedExperiment"),
         args <- c(args, list(...))
         # Fit survival model
         res <- do.call(.calc_survival, args)
+        # Keep the outcome for plotting
+        res[["time"]] <- args[["time"]]
+        res[["event"]] <- args[["status"]]
+        class(res) <- c("miatime_cox", class(res))
         return(res)
     }
 )
+
+#' @rdname getCox
+#' @importFrom ggplot2 ggplot aes .data geom_segment geom_point geom_step labs
+#'     theme_minimal
+#' @importFrom survival Surv survfit
+#' @importFrom stats median
+#' @export
+plot.miatime_cox <- function(x, type = c("coef", "survival"), ...){
+    type <- match.arg(type)
+    if( type == "coef" ){
+        p <- .plot_cox_coef(x, coefs)
+    } else {
+        p <- .plot_cox_survival(x)
+
+    }
+    return(p)
+}
 
 ############################# Internal helpers #################################
 
@@ -271,9 +316,9 @@ setMethod("getSurvival", signature(x = "SummarizedExperiment"),
         offset = offset
     )
 
-    # Select lambda value based on user input and optional nvar constraint to
-    # allow selecting lambda that balances model sparsity and predictive
-    # performance
+    # Select lambda value based on user input and optional max.features
+    # constraint to allow selecting lambda that balances model sparsity and
+    # predictive performance
     lambda_value <- .lambda_selector(fit, lambda, ...)
     # Extract coefficients at chosen lambda
     coefs <- coef(fit, s = lambda_value)
@@ -381,15 +426,16 @@ setMethod("getSurvival", signature(x = "SummarizedExperiment"),
 #
 # Allows choosing lambda based on CV results or restricting the model to a
 # maximum number of variables.
-.lambda_selector <- function(fit, lambda, nvar = NULL, ...) {
-    # Handle nvar cutoff
-    if( !is.null(nvar) ){
-        # Identify lambda values with number of non-zero coefficients <= nvar.
-        valid <- which(fit[["glmnet.fit"]][["df"]] <= nvar)
+.lambda_selector <- function(fit, lambda, max.features = NULL, ...) {
+    # Handle max.features cutoff
+    if( !is.null(max.features) ){
+        # Identify lambda values with at most max.features non-zero
+        # coefficients.
+        valid <- which(fit[["glmnet.fit"]][["df"]] <= max.features)
         # If such lambdas exist, choose the lambda for model that has
         # highest number of taxa.
         if( length(valid) > 0L ){
-            lambda <- fit[["glmnet.fit"]][max(valid), "lambda"]
+            lambda <- fit[["glmnet.fit"]][["lambda"]][max(valid)]
         }
     }
     # Handle lambda selection by name
@@ -400,4 +446,48 @@ setMethod("getSurvival", signature(x = "SummarizedExperiment"),
         lambda <- fit[[lambda]]
     }
     return(lambda)
+}
+
+# Plot cox models coefficient
+.plot_cox_coef <- function(x, coefs){
+    coefs <- sort(x[["coef"]][x[["coef"]] != 0])
+    if( length(coefs) == 0L ){
+        stop("The model has no features with a nonzero coefficient.",
+             call. = FALSE)
+    }
+    df <- data.frame(
+        feature = factor(names(coefs), levels = names(coefs)),
+        coef = unname(coefs))
+    p <- ggplot(df, aes(x = .data[["coef"]], y = .data[["feature"]])) +
+        geom_segment(aes(x = 0, xend = .data[["coef"]],
+                         yend = .data[["feature"]])) +
+        geom_point() +
+        labs(x = "Coefficient", y = NULL) +
+        theme_minimal()
+    return(p)
+}
+
+# Plot survival curve
+.plot_cox_survival <- function(x){
+    risk <- ifelse(
+        x[["risk_scores"]] > median(x[["risk_scores"]]), "high", "low")
+    if( length(unique(risk)) < 2L ){
+        stop("The risk scores do not split the samples into two groups.",
+            call. = FALSE)
+    }
+    df <- data.frame(time = x[["time"]], event = x[["event"]], risk = risk)
+    km <- survfit(Surv(time, event) ~ risk, data = df)
+    # Each curve starts from all samples without the event at time 0
+    groups <- sub("^risk=", "", names(km[["strata"]]))
+    df <- data.frame(
+        time = c(rep(0, length(groups)), km[["time"]]),
+        surv = c(rep(1, length(groups)), km[["surv"]]),
+        risk = c(groups, rep(groups, km[["strata"]])))
+    p <- ggplot(
+        df,
+        aes(x = .data[["time"]], y = .data[["surv"]], colour = .data[["risk"]])) +
+        geom_step() +
+        labs(x = "Time", y = "Without event", colour = "Risk") +
+        theme_minimal()
+    return(p)
 }
