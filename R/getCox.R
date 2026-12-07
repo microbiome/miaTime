@@ -197,40 +197,10 @@ setMethod("getCox", signature(x = "SummarizedExperiment"),
 plot.miatime_cox <- function(x, type = c("coef", "survival"), ...){
     type <- match.arg(type)
     if( type == "coef" ){
-        coefs <- sort(x[["coef"]][x[["coef"]] != 0])
-        if( length(coefs) == 0L ){
-            stop("The model has no features with a nonzero coefficient.",
-                call. = FALSE)
-        }
-        df <- data.frame(
-            feature = factor(names(coefs), levels = names(coefs)),
-            coef = unname(coefs))
-        p <- ggplot(df, aes(x = .data[["coef"]], y = .data[["feature"]])) +
-            geom_segment(aes(x = 0, xend = .data[["coef"]],
-                yend = .data[["feature"]])) +
-            geom_point() +
-            labs(x = "Coefficient", y = NULL) +
-            theme_minimal()
+        p <- .plot_cox_coef(x, coefs)
     } else {
-        risk <- ifelse(
-            x[["risk_scores"]] > median(x[["risk_scores"]]), "high", "low")
-        if( length(unique(risk)) < 2L ){
-            stop("The risk scores do not split the samples into two groups.",
-                call. = FALSE)
-        }
-        df <- data.frame(time = x[["time"]], event = x[["event"]], risk = risk)
-        km <- survfit(Surv(time, event) ~ risk, data = df)
-        # Each curve starts from all samples without the event at time 0
-        groups <- sub("^risk=", "", names(km[["strata"]]))
-        df <- data.frame(
-            time = c(rep(0, length(groups)), km[["time"]]),
-            surv = c(rep(1, length(groups)), km[["surv"]]),
-            risk = c(groups, rep(groups, km[["strata"]])))
-        p <- ggplot(df, aes(x = .data[["time"]], y = .data[["surv"]],
-                colour = .data[["risk"]])) +
-            geom_step() +
-            labs(x = "Time", y = "Without event", colour = "Risk") +
-            theme_minimal()
+        p <- .plot_cox_survival(x)
+
     }
     return(p)
 }
@@ -476,4 +446,48 @@ plot.miatime_cox <- function(x, type = c("coef", "survival"), ...){
         lambda <- fit[[lambda]]
     }
     return(lambda)
+}
+
+# Plot cox models coefficient
+.plot_cox_coef <- function(x, coefs){
+    coefs <- sort(x[["coef"]][x[["coef"]] != 0])
+    if( length(coefs) == 0L ){
+        stop("The model has no features with a nonzero coefficient.",
+             call. = FALSE)
+    }
+    df <- data.frame(
+        feature = factor(names(coefs), levels = names(coefs)),
+        coef = unname(coefs))
+    p <- ggplot(df, aes(x = .data[["coef"]], y = .data[["feature"]])) +
+        geom_segment(aes(x = 0, xend = .data[["coef"]],
+                         yend = .data[["feature"]])) +
+        geom_point() +
+        labs(x = "Coefficient", y = NULL) +
+        theme_minimal()
+    return(p)
+}
+
+# Plot survival curve
+.plot_cox_survival <- function(x){
+    risk <- ifelse(
+        x[["risk_scores"]] > median(x[["risk_scores"]]), "high", "low")
+    if( length(unique(risk)) < 2L ){
+        stop("The risk scores do not split the samples into two groups.",
+            call. = FALSE)
+    }
+    df <- data.frame(time = x[["time"]], event = x[["event"]], risk = risk)
+    km <- survfit(Surv(time, event) ~ risk, data = df)
+    # Each curve starts from all samples without the event at time 0
+    groups <- sub("^risk=", "", names(km[["strata"]]))
+    df <- data.frame(
+        time = c(rep(0, length(groups)), km[["time"]]),
+        surv = c(rep(1, length(groups)), km[["surv"]]),
+        risk = c(groups, rep(groups, km[["strata"]])))
+    p <- ggplot(
+        df,
+        aes(x = .data[["time"]], y = .data[["surv"]], colour = .data[["risk"]])) +
+        geom_step() +
+        labs(x = "Time", y = "Without event", colour = "Risk") +
+        theme_minimal()
+    return(p)
 }
