@@ -20,7 +20,7 @@ reference:
 
 - title: Survival
   contents:
-  - getSurvival
+  - getCox
 
 - title: Datasets
   contents:
@@ -36,3 +36,7 @@ reference:
 - title: Package
   contents:
   - miaTime-package
+
+- title: Deprecated
+  contents:
+  - deprecate
