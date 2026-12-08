@@ -95,9 +95,10 @@ With \code{method = "potential"}, the score comes from potential analysis
 (2014). In each resample, the abundances of a feature are smoothed with a
 Gaussian kernel density, and the maxima of the density that are high and
 well separated by minima count as modes. The score is the share of
-resamples with more than one mode, from 0 (unimodal) to 1. Missing values
-are ignored. Small random noise separates tied values, so set a seed for
-reproducible scores.
+resamples with more than one mode, from 0 (unimodal) to 1. Missing and
+infinite values are ignored. Features with fewer than 15 values get
+\code{NA}, because the score cannot be estimated from so few values. Small
+random noise separates tied values, so set a seed for reproducible scores.
 }
 \examples{
 library(miaTime)

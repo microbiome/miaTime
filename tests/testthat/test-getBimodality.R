@@ -142,3 +142,33 @@ test_that("a higher peak.threshold keeps fewer modes", {
     }, numeric(1))
     expect_identical(n_modes, c(2, 1, 1))
 })
+
+test_that("potential analysis handles small, missing and infinite data", {
+    set.seed(1)
+    # Too few values for the density grid: NA instead of an error or 0
+    expect_identical(.calculate_multimodality(c(0, 0, 1)), NA_real_)
+    expect_identical(.calculate_multimodality(rnorm(14)), NA_real_)
+    # No values: NA, not unimodal
+    expect_identical(.calculate_multimodality(c(NA, NA)), NA_real_)
+    # A constant feature is unimodal, whatever the number of values
+    expect_equal(.calculate_multimodality(c(1, 1, NA)), 0)
+    # Infinite values are dropped like missing values
+    x <- c(rnorm(50), rnorm(50, mean = 6))
+    set.seed(2)
+    score <- .calculate_multimodality(x, bs.iter = 20)
+    set.seed(2)
+    expect_equal(.calculate_multimodality(c(x, Inf, -Inf), bs.iter = 20),
+        score)
+    # A small group gives NA in its column and does not stop the others
+    se <- SummarizedExperiment(assays = list(counts = rbind(f = x)),
+        colData = DataFrame(g = rep(c("a", "b"), c(97, 3))))
+    res <- getBimodality(se, method = "potential", group = "g", bs.iter = 10)
+    expect_false(is.na(res["f", "bimodality_a"]))
+    expect_true(is.na(res["f", "bimodality_b"]))
+})
+
+test_that(".find_maxima gives the middle of a flat top", {
+    expect_identical(.find_maxima(c(0, 1, 2, 2, 2, 1, 0)), 4)
+    expect_identical(.find_maxima(c(3, 3, 1, 2)), c(2, 4))
+    expect_identical(.find_maxima(c(0, 1, 2, 3)), 4)
+})
