@@ -414,8 +414,10 @@ setMethod("addBaselineDivergence", signature = c(x = "SummarizedExperiment"),
 .convert_divergence_to_df <- function(
         x, res, time_res, reference,
         name = c("divergence", "time_diff", "ref_samples"), ...){
-    # Validate 'name' param
-    temp <- .check_input(name, list("character vector"), length = 3L)
+    # Validate 'name' param: one name per column of results (res can be a
+    # matrix with several), then the time difference and reference samples
+    temp <- .check_input(
+        name, list("character vector"), length = NCOL(res) + 2L)
     #
     df <- data.frame(
         res, time_res, sample = colnames(x), reference = I(x[[reference]]))

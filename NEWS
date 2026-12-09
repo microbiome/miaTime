@@ -1,3 +1,6 @@
+Changes in version 1.5.5 (2026-12-09)
++ Added getTurnover and addTurnover
+
 Changes in version 1.5.4 (2026-12-08)
 + getBimodality: method = "potential" gives the multimodality score of potential analysis
 
