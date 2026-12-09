@@ -25,21 +25,23 @@
 #'
 #' @return
 #' \code{getTurnover} returns a \code{DataFrame} with one row per sample and
-#' the turnover, the time from the previous sample and the previous sample.
+#' one column per turnover \code{method}, then the time from the previous
+#' sample and the previous sample.
 #' \code{addTurnover} adds these to \code{colData(x)}. The first sample of each
 #' subject gets \code{NA}.
 #'
 #' @inheritParams getStepwiseDivergence
 #'
-#' @param method \code{Character scalar}. The turnover to calculate:
-#' \code{"total"}, \code{"appearance"} or \code{"disappearance"}.
-#' (Default: \code{"total"})
+#' @param method \code{Character vector}. The turnovers to calculate, one or
+#' more of \code{"total"}, \code{"appearance"} and \code{"disappearance"}.
+#' (Default: \code{c("total", "appearance", "disappearance")})
 #'
 #' @param detection \code{Numeric scalar}. Abundance above which a feature is
 #' considered present. (Default: \code{0})
 #'
-#' @param name \code{Character vector}. Specifies the names of the three
-#' columns of results. (Default: \code{c("turnover", "time_diff",
+#' @param name \code{Character vector}. Specifies the names of the columns
+#' of results: one per \code{method}, then the time difference and the
+#' reference samples. (Default: \code{c(method, "time_diff",
 #' "ref_samples")})
 #'
 #' @param ... additional arguments.
@@ -52,18 +54,14 @@
 #' tse <- HMP_2019_ibdmdb
 #'
 #' # Proportion of taxa gained since the first sample
-#' tse <- addTurnover(tse, time.col = "days_from_first_collection",
-#'     group = "subject_id", assay.type = "relabundance",
-#'     method = "appearance", name = c("gained", "time_diff", "ref_samples"))
+#' tse <- addTurnover(
+#'     tse,
+#'     time.col = "days_from_first_collection",
+#'     group = "subject_id",
+#'     assay.type = "relabundance"
+#' )
 #'
-#' # Proportion of taxa lost
-#' tse[["lost"]] <- getTurnover(tse, time.col = "days_from_first_collection",
-#'     group = "subject_id", assay.type = "relabundance",
-#'     method = "disappearance")[["turnover"]]
-#'
-#' df <- as.data.frame(colData(tse))
-#' df <- df[!is.na(df[["gained"]]), ]
-#' head(df[, c("subject_id", "disease_subtype", "time_diff", "gained", "lost")])
+#' colData(tse)
 #'
 #' @seealso
 #' \code{\link[miaTime:getStepwiseDivergence]{getStepwiseDivergence()}}
@@ -86,7 +84,9 @@ setMethod("getTurnover", signature = c(x = "SummarizedExperiment"),
         .check_assay_present(assay.type, x)
         temp <- .check_input(
             group, list(NULL, "character scalar"), colnames(colData(x)))
-        method <- match.arg(method)
+        # Several turnovers can be calculated at once
+        method <- match.arg(method,
+            c("total", "appearance", "disappearance"), several.ok = TRUE)
         temp <- .check_input(detection, list("numeric scalar"))
         if( is.null(colnames(x)) ){
             colnames(x) <- paste0("col", seq_len(ncol(x)))
@@ -96,24 +96,22 @@ setMethod("getTurnover", signature = c(x = "SummarizedExperiment"),
         args <- .add_reference_samples_to_coldata(
             x, time.col, group, time.interval = time.interval,
             time.lag = time.lag, reference.method = "stepwise", ...)
-        present <- assay(args[["x"]], assay.type) > detection
-        refs <- args[["x"]][[args[["reference"]]]]
-        # With repeated time points, a sample has several previous samples;
-        # their turnovers are averaged
-        res <- vapply(seq_len(ncol(present)), function(j){
-            r <- unlist(refs[j])
-            r <- r[!is.na(r)]
-            if( length(r) == 0L ){
-                return(NA_real_)
-            }
-            mean(vapply(r, function(k)
-                .turnover(present[, j], present[, k], method), numeric(1)))
-        }, numeric(1))
+        # One column of turnovers per method
+        res <- lapply(method, function(m){
+            .calculate_turnover(
+                mat = assay(args[["x"]], assay.type),
+                method = m,
+                reference = args[["x"]][[args[["reference"]]]],
+                detection = detection
+            )
+        })
+        res <- do.call(cbind, res)
+        # Add time difference and convert results into single table
         time_res <- .get_time_difference(
             args[["x"]], time.col, args[["reference"]])
         res <- .convert_divergence_to_df(
             args[["x"]], res, time_res, args[["reference"]],
-            name = c("turnover", "time_diff", "ref_samples"))
+            name = c(method, "time_diff", "ref_samples"))
         return(res)
     }
 )
@@ -121,9 +119,12 @@ setMethod("getTurnover", signature = c(x = "SummarizedExperiment"),
 #' @rdname getTurnover
 #' @export
 setMethod("addTurnover", signature = c(x = "SummarizedExperiment"),
-    function(x, name = c("turnover", "time_diff", "ref_samples"), ...){
-        .check_input(name, c("character vector"), length = 3L)
-        res <- getTurnover(x, ...)
+    function(x, method = c("total", "appearance", "disappearance"),
+            name = c(method, "time_diff", "ref_samples"), ...){
+        # One name per method, then the time difference and the reference
+        .check_input(name, c("character vector"),
+            length = length(method) + 2L)
+        res <- getTurnover(x, method = method, ...)
         res <- as.list(res) |> unname()
         x <- .add_values_to_colData(x, res, name, ...)
         return(x)
@@ -131,6 +132,23 @@ setMethod("addTurnover", signature = c(x = "SummarizedExperiment"),
 )
 
 ################################ HELP FUNCTIONS ################################
+
+.calculate_turnover <- function(mat, method, reference, detection){
+    present <- mat > detection
+    # With repeated time points, a sample has several previous samples; their
+    # turnovers are averaged.
+    res <- vapply(mat |> ncol() |> seq_len(), function(i){
+        ref <- reference[i] |> unlist() |> na.omit()
+        if( length(ref) == 0L ){
+            return(NA_real_)
+        }
+        temp <- vapply(ref, function(j)
+            .turnover(present[, i], present[, j], method), numeric(1))
+        temp <- temp |> mean()
+        return(temp)
+    }, numeric(1))
+    return(res)
+}
 
 # Proportion of the features present in either sample that were gained, lost
 # or both, from the previous sample (prev) to the current one (cur).

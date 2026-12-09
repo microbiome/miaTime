@@ -23,7 +23,12 @@ addTurnover(x, ...)
   ...
 )
 
-\S4method{addTurnover}{SummarizedExperiment}(x, name = c("turnover", "time_diff", "ref_samples"), ...)
+\S4method{addTurnover}{SummarizedExperiment}(
+  x,
+  method = c("total", "appearance", "disappearance"),
+  name = c(method, "time_diff", "ref_samples"),
+  ...
+)
 }
 \arguments{
 \item{x}{A
@@ -53,20 +58,22 @@ The first sample of each group gets \code{NA}. (Default: \code{NULL})}
 \code{colData} that identifies the grouping of the samples.
 (Default: \code{NULL})}
 
-\item{method}{\code{Character scalar}. The turnover to calculate:
-\code{"total"}, \code{"appearance"} or \code{"disappearance"}.
-(Default: \code{"total"})}
+\item{method}{\code{Character vector}. The turnovers to calculate, one or
+more of \code{"total"}, \code{"appearance"} and \code{"disappearance"}.
+(Default: \code{c("total", "appearance", "disappearance")})}
 
 \item{detection}{\code{Numeric scalar}. Abundance above which a feature is
 considered present. (Default: \code{0})}
 
-\item{name}{\code{Character vector}. Specifies the names of the three
-columns of results. (Default: \code{c("turnover", "time_diff",
+\item{name}{\code{Character vector}. Specifies the names of the columns
+of results: one per \code{method}, then the time difference and the
+reference samples. (Default: \code{c(method, "time_diff",
 "ref_samples")})}
 }
 \value{
 \code{getTurnover} returns a \code{DataFrame} with one row per sample and
-the turnover, the time from the previous sample and the previous sample.
+one column per turnover \code{method}, then the time from the previous
+sample and the previous sample.
 \code{addTurnover} adds these to \code{colData(x)}. The first sample of each
 subject gets \code{NA}.
 }
@@ -90,18 +97,14 @@ data(HMP_2019_ibdmdb)
 tse <- HMP_2019_ibdmdb
 
 # Proportion of taxa gained since the first sample
-tse <- addTurnover(tse, time.col = "days_from_first_collection",
-    group = "subject_id", assay.type = "relabundance",
-    method = "appearance", name = c("gained", "time_diff", "ref_samples"))
+tse <- addTurnover(
+    tse,
+    time.col = "days_from_first_collection",
+    group = "subject_id",
+    assay.type = "relabundance"
+)
 
-# Proportion of taxa lost
-tse[["lost"]] <- getTurnover(tse, time.col = "days_from_first_collection",
-    group = "subject_id", assay.type = "relabundance",
-    method = "disappearance")[["turnover"]]
-
-df <- as.data.frame(colData(tse))
-df <- df[!is.na(df[["gained"]]), ]
-head(df[, c("subject_id", "disease_subtype", "time_diff", "gained", "lost")])
+colData(tse)
 
 }
 \references{
