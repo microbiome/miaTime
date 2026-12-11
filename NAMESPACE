@@ -9,6 +9,7 @@ export(addShortTermChange)
 export(addStability)
 export(addStepwiseDivergence)
 export(addSurvival)
+export(addTurnover)
 export(addVariogram)
 export(getBaselineDivergence)
 export(getBimodality)
@@ -19,6 +20,7 @@ export(getShortTermChange)
 export(getStability)
 export(getStepwiseDivergence)
 export(getSurvival)
+export(getTurnover)
 export(getVariogram)
 exportMethods(addBaselineDivergence)
 exportMethods(addBimodality)
@@ -28,6 +30,7 @@ exportMethods(addShortTermChange)
 exportMethods(addStability)
 exportMethods(addStepwiseDivergence)
 exportMethods(addSurvival)
+exportMethods(addTurnover)
 exportMethods(addVariogram)
 exportMethods(getBaselineDivergence)
 exportMethods(getBimodality)
@@ -38,6 +41,7 @@ exportMethods(getShortTermChange)
 exportMethods(getStability)
 exportMethods(getStepwiseDivergence)
 exportMethods(getSurvival)
+exportMethods(getTurnover)
 exportMethods(getVariogram)
 import(S4Vectors)
 import(SingleCellExperiment)
@@ -82,9 +86,12 @@ importFrom(glmnet,
 )
 importFrom(stats,
   coef,
+  density,
+  dnorm,
   lm,
   median,
   predict,
+  rnorm,
   setNames
 )
 importFrom(survival,
