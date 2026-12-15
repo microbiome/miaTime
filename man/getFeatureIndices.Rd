@@ -58,9 +58,10 @@ indices, one per index. (Default: \code{index})}
 Calculates indices that describe how the abundance of each feature varies
 over the samples, for example over time within each subject: how much
 (variance, coefficient of variation), in what form (skewness, kurtosis,
-bimodality) and how persistently (stability). These are the feature-level
-counterparts of the sample-level indices of
-\code{\link[mia:addAlpha]{getAlpha()}}.
+bimodality) and how persistently (stability).
+\code{addFeatureIndices} stores them in \code{rowData}, as
+\code{\link[mia:addAlpha]{addAlpha()}} stores sample-level indices in
+\code{colData}.
 }
 \details{
 The available indices are:
