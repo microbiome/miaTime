@@ -18,6 +18,7 @@ addAutocorrelation(x, ...)
   time.col,
   assay.type = "counts",
   group = NULL,
+  time.step = NULL,
   max.lag = NULL,
   ...
 )
@@ -42,15 +43,21 @@ used in the dissimilarity estimation. (Default: \code{"counts"})}
 \code{colData} that identifies the grouping of the samples.
 (Default: \code{NULL})}
 
-\item{max.lag}{\code{NULL} or \code{Integer scalar}. The largest lag, in
-time steps. If \code{NULL}, the default of \code{acf}.
+\item{time.step}{\code{NULL} or \code{Numeric scalar}. The time between
+two consecutive time steps, in the units of \code{time.col}. If
+\code{NULL}, the shortest time between two samples of a subject.
 (Default: \code{NULL})}
+
+\item{max.lag}{\code{NULL} or \code{Integer scalar}. The largest lag, in
+time steps. If \code{NULL}, \code{floor(10 * log10(n))}, where \code{n} is
+the number of time steps in the series of a subject, as in \code{acf}.
+Lags are at most \code{n - 1}. (Default: \code{NULL})}
 }
 \value{
 \code{getAutocorrelation} returns a \code{DataFrame} with one row per
 feature, subject and lag, and the columns \code{FeatureID}, \code{group}
-(when given), \code{lag} (in time steps), \code{time.lag} (in the units of
-\code{time.col}), \code{acf} and \code{n.pairs} (the pairs of samples that
+(when given), \code{lag} (in time steps), \code{time_lag} (in the units of
+\code{time.col}), \code{acf} and \code{n_pairs} (the pairs of samples that
 contribute to the estimate). \code{addAutocorrelation} returns \code{x}
 with the table in its \code{metadata}.
 }
@@ -59,11 +66,11 @@ Calculates the autocorrelation of each feature within each subject at
 lags of one or more time steps.
 }
 \details{
-The samples of each subject must lie on a regular grid of time steps. The
-step is the shortest time between two samples of a subject. Grid points
-without a sample are treated as missing, and replicated samples at the
-same time are averaged. The autocorrelation is computed with
-\code{\link[stats:acf]{acf}}, passing missing values through.
+The samples of each subject must lie on a regular grid of time steps of
+length \code{time.step}. Grid points without a sample are treated as
+missing, and replicated samples at the same time are averaged. The
+autocorrelation is computed with \code{\link[stats:acf]{acf}}, passing
+missing values through.
 
 For irregularly sampled data, where samples do not lie on a common grid,
 use \code{getVariogram()}, which estimates how
@@ -75,25 +82,23 @@ library(miaTime)
 # Artificial gut with four vessels sampled every hour
 data(SilvermanAGutData)
 tse <- SilvermanAGutData
-tse <- tse[, tse$SampleType == "Hourly" &
-    tse$Normal_Noise_Sample == "Normal"]
-# Samples named by day and hour, with reads
-tse <- tse[, grepl("^T\\\\.+[0-9]+d\\\\.[0-9]+h", colnames(tse)) &
+tse <- tse[, tse$SampleType == "Hourly" & !is.na(tse$Time.hr) &
     colSums(assay(tse, "counts")) > 0]
-# Hours since inoculation, from the sample names
-days <- as.numeric(sub("^T\\\\.+([0-9]+)d.*", "\\\\1", colnames(tse)))
-hours <- as.numeric(sub("^T\\\\.+[0-9]+d\\\\.([0-9]+)h.*", "\\\\1", colnames(tse)))
-tse$hour <- days * 24 + hours
-
 tse <- transformAssay(tse, method = "relabundance")
-df <- getAutocorrelation(tse, time.col = "hour", group = "Vessel",
-    assay.type = "relabundance", max.lag = 24)
 
-# Mean autocorrelation of the five most abundant taxa over the vessels
-top <- getTop(tse, top = 5, assay.type = "relabundance")
-df <- df[df[["FeatureID"]] \%in\% top, ]
-aggregate(acf ~ FeatureID + time.lag, data = as.data.frame(df),
-    FUN = mean)[1:10, ]
+# Autocorrelation of each taxon in each vessel at lags up to one day
+df <- getAutocorrelation(tse, time.col = "Time.hr", group = "Vessel",
+    assay.type = "relabundance", max.lag = 24)
+df
+
+# Give the time step, here one hour
+df <- getAutocorrelation(tse, time.col = "Time.hr", group = "Vessel",
+    assay.type = "relabundance", time.step = 1)
+
+# Store the results in metadata
+tse <- addAutocorrelation(tse, time.col = "Time.hr", group = "Vessel",
+    assay.type = "relabundance")
+metadata(tse)[["autocorrelation"]]
 
 }
 \seealso{

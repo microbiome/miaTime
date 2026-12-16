@@ -6,16 +6,12 @@ se <- SummarizedExperiment(
     assays = list(counts = rbind(ar = ar)),
     colData = DataFrame(t = seq_len(n) * 2))
 
-# Artificial gut vessels sampled every hour; hours from the sample names.
+# Artificial gut vessels sampled every hour.
 data(SilvermanAGutData)
 tse <- SilvermanAGutData
 tse <- tse[, tse$SampleType == "Hourly" &
-    tse$Normal_Noise_Sample == "Normal"]
-tse <- tse[, grepl("^T\\.+[0-9]+d\\.[0-9]+h", colnames(tse)) &
+    tse$Normal_Noise_Sample == "Normal" & !is.na(tse$Time.hr) &
     colSums(assay(tse, "counts")) > 0]
-days <- as.numeric(sub("^T\\.+([0-9]+)d.*", "\\1", colnames(tse)))
-hours <- as.numeric(sub("^T\\.+[0-9]+d\\.([0-9]+)h.*", "\\1", colnames(tse)))
-tse$hour <- days * 24 + hours
 tse <- tse[1:20, ]
 
 test_that("getAutocorrelation checks its input", {
@@ -33,23 +29,37 @@ test_that("getAutocorrelation equals stats::acf without gaps", {
     expect_equal(res[["acf"]],
         as.vector(acf(ar, lag.max = 3, plot = FALSE)[["acf"]][2:4]))
     expect_equal(res[["lag"]], 1:3)
-    expect_equal(res[["time.lag"]], c(2, 4, 6))
-    expect_equal(res[["n.pairs"]], n - 1:3)
+    expect_equal(res[["time_lag"]], c(2, 4, 6))
+    expect_equal(res[["n_pairs"]], n - 1:3)
     expect_false("group" %in% names(res))
+})
+
+test_that("getAutocorrelation uses the given time step", {
+    expect_error(getAutocorrelation(se, time.col = "t", time.step = -1),
+        "positive")
+    expect_equal(
+        getAutocorrelation(se, time.col = "t", time.step = 2, max.lag = 3),
+        getAutocorrelation(se, time.col = "t", max.lag = 3))
+    # With a step of 1, every other time step has no sample.
+    res <- getAutocorrelation(se, time.col = "t", time.step = 1, max.lag = 2)
+    expect_equal(res[["time_lag"]], c(1, 2))
+    expect_equal(res[["n_pairs"]], c(0, n - 1))
+    expect_error(getAutocorrelation(se, time.col = "t", time.step = 3),
+        "regular grid")
 })
 
 test_that("getAutocorrelation treats missing time points as missing", {
     keep <- seq_len(n) %% 5 != 0
     res <- getAutocorrelation(se[, keep], time.col = "t", max.lag = 2)
     # Pairs exist only where both samples are present.
-    expect_equal(res[["n.pairs"]], c(
+    expect_equal(res[["n_pairs"]], c(
         sum(keep[-n] & keep[-1]), sum(keep[seq_len(n - 2)] & keep[-(1:2)])))
     expect_equal(res[["acf"]][1L], 0.7, tolerance = 0.1)
 })
 
 test_that("getAutocorrelation works per subject and averages replicates", {
     expect_message(
-        res <- getAutocorrelation(tse, time.col = "hour", group = "Vessel",
+        res <- getAutocorrelation(tse, time.col = "Time.hr", group = "Vessel",
             max.lag = 5),
         "replicated samples")
     expect_true("Vessel" %in% names(res))
@@ -59,9 +69,9 @@ test_that("getAutocorrelation works per subject and averages replicates", {
 })
 
 test_that("addAutocorrelation stores the table in metadata", {
-    x <- suppressMessages(addAutocorrelation(tse, time.col = "hour",
+    x <- suppressMessages(addAutocorrelation(tse, time.col = "Time.hr",
         group = "Vessel", max.lag = 3, name = "acf_vessel"))
     expect_equal(metadata(x)[["acf_vessel"]],
-        suppressMessages(getAutocorrelation(tse, time.col = "hour",
+        suppressMessages(getAutocorrelation(tse, time.col = "Time.hr",
             group = "Vessel", max.lag = 3)))
 })

@@ -11,11 +11,11 @@
 #' lags of one or more time steps.
 #'
 #' @details
-#' The samples of each subject must lie on a regular grid of time steps. The
-#' step is the shortest time between two samples of a subject. Grid points
-#' without a sample are treated as missing, and replicated samples at the
-#' same time are averaged. The autocorrelation is computed with
-#' \code{\link[stats:acf]{acf}}, passing missing values through.
+#' The samples of each subject must lie on a regular grid of time steps of
+#' length \code{time.step}. Grid points without a sample are treated as
+#' missing, and replicated samples at the same time are averaged. The
+#' autocorrelation is computed with \code{\link[stats:acf]{acf}}, passing
+#' missing values through.
 #'
 #' For irregularly sampled data, where samples do not lie on a common grid,
 #' use \code{getVariogram()}, which estimates how
@@ -24,16 +24,22 @@
 #' @return
 #' \code{getAutocorrelation} returns a \code{DataFrame} with one row per
 #' feature, subject and lag, and the columns \code{FeatureID}, \code{group}
-#' (when given), \code{lag} (in time steps), \code{time.lag} (in the units of
-#' \code{time.col}), \code{acf} and \code{n.pairs} (the pairs of samples that
+#' (when given), \code{lag} (in time steps), \code{time_lag} (in the units of
+#' \code{time.col}), \code{acf} and \code{n_pairs} (the pairs of samples that
 #' contribute to the estimate). \code{addAutocorrelation} returns \code{x}
 #' with the table in its \code{metadata}.
 #'
 #' @inheritParams addBaselineDivergence
 #'
-#' @param max.lag \code{NULL} or \code{Integer scalar}. The largest lag, in
-#' time steps. If \code{NULL}, the default of \code{acf}.
+#' @param time.step \code{NULL} or \code{Numeric scalar}. The time between
+#' two consecutive time steps, in the units of \code{time.col}. If
+#' \code{NULL}, the shortest time between two samples of a subject.
 #' (Default: \code{NULL})
+#'
+#' @param max.lag \code{NULL} or \code{Integer scalar}. The largest lag, in
+#' time steps. If \code{NULL}, \code{floor(10 * log10(n))}, where \code{n} is
+#' the number of time steps in the series of a subject, as in \code{acf}.
+#' Lags are at most \code{n - 1}. (Default: \code{NULL})
 #'
 #' @param name \code{Character scalar}. Specifies a name for storing the
 #' results. (Default: \code{"autocorrelation"})
@@ -46,25 +52,23 @@
 #' # Artificial gut with four vessels sampled every hour
 #' data(SilvermanAGutData)
 #' tse <- SilvermanAGutData
-#' tse <- tse[, tse$SampleType == "Hourly" &
-#'     tse$Normal_Noise_Sample == "Normal"]
-#' # Samples named by day and hour, with reads
-#' tse <- tse[, grepl("^T\\.+[0-9]+d\\.[0-9]+h", colnames(tse)) &
+#' tse <- tse[, tse$SampleType == "Hourly" & !is.na(tse$Time.hr) &
 #'     colSums(assay(tse, "counts")) > 0]
-#' # Hours since inoculation, from the sample names
-#' days <- as.numeric(sub("^T\\.+([0-9]+)d.*", "\\1", colnames(tse)))
-#' hours <- as.numeric(sub("^T\\.+[0-9]+d\\.([0-9]+)h.*", "\\1", colnames(tse)))
-#' tse$hour <- days * 24 + hours
-#'
 #' tse <- transformAssay(tse, method = "relabundance")
-#' df <- getAutocorrelation(tse, time.col = "hour", group = "Vessel",
-#'     assay.type = "relabundance", max.lag = 24)
 #'
-#' # Mean autocorrelation of the five most abundant taxa over the vessels
-#' top <- getTop(tse, top = 5, assay.type = "relabundance")
-#' df <- df[df[["FeatureID"]] %in% top, ]
-#' aggregate(acf ~ FeatureID + time.lag, data = as.data.frame(df),
-#'     FUN = mean)[1:10, ]
+#' # Autocorrelation of each taxon in each vessel at lags up to one day
+#' df <- getAutocorrelation(tse, time.col = "Time.hr", group = "Vessel",
+#'     assay.type = "relabundance", max.lag = 24)
+#' df
+#'
+#' # Give the time step, here one hour
+#' df <- getAutocorrelation(tse, time.col = "Time.hr", group = "Vessel",
+#'     assay.type = "relabundance", time.step = 1)
+#'
+#' # Store the results in metadata
+#' tse <- addAutocorrelation(tse, time.col = "Time.hr", group = "Vessel",
+#'     assay.type = "relabundance")
+#' metadata(tse)[["autocorrelation"]]
 #'
 #' @seealso
 #' \code{\link[stats:acf]{acf}}
@@ -87,7 +91,7 @@ setMethod("addAutocorrelation", signature = c(x = "SummarizedExperiment"),
 #' @export
 setMethod("getAutocorrelation", signature = c(x = "SummarizedExperiment"),
     function(x, time.col, assay.type = "counts", group = NULL,
-            max.lag = NULL, ...){
+            time.step = NULL, max.lag = NULL, ...){
         ############################## Input check #############################
         x <- .check_and_get_altExp(x, ...)
         temp <- .check_input(
@@ -99,13 +103,20 @@ setMethod("getAutocorrelation", signature = c(x = "SummarizedExperiment"),
         .check_assay_present(assay.type, x)
         temp <- .check_input(
             group, list(NULL, "character scalar"), colnames(colData(x)))
+        temp <- .check_input(time.step, list(NULL, "numeric scalar"))
+        if( !is.null(time.step) && time.step <= 0 ){
+            stop("'time.step' must be positive.", call. = FALSE)
+        }
         temp <- .check_input(max.lag, list(NULL, "numeric scalar"))
         ########################### Input check end ############################
         time <- x[[time.col]]
         subject <- if( is.null(group) ) rep("all", ncol(x)) else
             as.character(x[[group]])
         mat <- as.matrix(assay(x, assay.type))
-        res <- .calculate_autocorrelation(mat, time, subject, max.lag)
+        data <- .prepare_data_for_autocorrelation(
+            mat, time, subject, time.step)
+        res <- .calculate_autocorrelation(
+            data[["series"]], data[["time.step"]], max.lag)
         if( is.null(group) ){
             res[["group"]] <- NULL
         } else{
@@ -117,51 +128,80 @@ setMethod("getAutocorrelation", signature = c(x = "SummarizedExperiment"),
 
 ################################ HELP FUNCTIONS ################################
 
-# Autocorrelation of each feature (row of mat) within each subject.
-#' @importFrom stats acf na.pass
-.calculate_autocorrelation <- function(mat, time, subject, max.lag){
-    # The step is the shortest time between two samples of a subject.
-    gaps <- unlist(tapply(time, subject, function(t) diff(sort(unique(t)))))
-    step <- min(gaps[gaps > 0])
-    # Replicated samples at the same time are averaged.
-    key <- paste(subject, time, sep = "\r")
-    if( anyDuplicated(key) ){
-        message("The dataset contains replicated samples. The average ",
-            "abundance is calculated for each time point.")
-        mat <- t(rowsum(t(mat), key, reorder = FALSE)) /
-            rep(as.vector(table(factor(key, levels = unique(key)))),
-                each = nrow(mat))
-        first <- !duplicated(key)
-        time <- time[first]
-        subject <- subject[first]
+# Places the samples of each subject on a regular grid of time steps. Returns
+# the time step and a list with one matrix (features x time steps) for each
+# subject. Time steps without a sample are NA.
+.prepare_data_for_autocorrelation <- function(mat, time, subject, time.step){
+    data <- .average_replicates(mat, time, subject)
+    mat <- data[["mat"]]
+    time <- data[["time"]]
+    subject <- data[["subject"]]
+    # By default, the time step is the shortest time between two samples of a
+    # subject.
+    if( is.null(time.step) ){
+        gaps <- unlist(tapply(time, subject, function(t) diff(sort(t))))
+        time.step <- min(gaps)
     }
-    res <- lapply(split(seq_along(time), subject), function(idx){
-        k <- (time[idx] - min(time[idx])) / step
+    series <- lapply(split(seq_along(time), subject), function(idx){
+        # Position of each sample on the grid
+        k <- (time[idx] - min(time[idx])) / time.step
         if( any(abs(k - round(k)) > 1e-8) ){
             stop("The samples of each subject must lie on a regular grid of ",
                 "time steps; use getVariogram() for irregular sampling.",
                 call. = FALSE)
         }
         k <- round(k)
-        series <- matrix(NA_real_, nrow(mat), max(k) + 1L)
-        series[, k + 1L] <- mat[, idx, drop = FALSE]
-        n <- ncol(series)
+        res <- matrix(NA_real_, nrow(mat), max(k) + 1L,
+            dimnames = list(rownames(mat), NULL))
+        res[, k + 1L] <- mat[, idx, drop = FALSE]
+        return(res)
+    })
+    return(list(series = series, time.step = time.step))
+}
+
+# Averages replicated samples, i.e. samples of the same subject at the same
+# time point.
+.average_replicates <- function(mat, time, subject){
+    key <- paste(subject, time, sep = "\r")
+    if( anyDuplicated(key) ){
+        message("The dataset contains replicated samples. The average ",
+            "abundance is calculated for each time point.")
+        key <- factor(key, levels = unique(key))
+        num_replicates <- as.vector(table(key))
+        # Sum the samples of each time point and divide by their number
+        mat <- rowsum(t(mat), key, reorder = FALSE)
+        mat <- t(mat / num_replicates)
+        first <- !duplicated(key)
+        time <- time[first]
+        subject <- subject[first]
+    }
+    return(list(mat = mat, time = time, subject = subject))
+}
+
+# Autocorrelation of each feature (row) in the series of each subject.
+#' @importFrom stats acf na.pass
+.calculate_autocorrelation <- function(series, time.step, max.lag){
+    res <- lapply(names(series), function(s){
+        x <- series[[s]]
+        n <- ncol(x)
+        # The default largest lag is the same as in acf().
         lags <- seq_len(min(max.lag %||% floor(10 * log10(n)), n - 1L))
-        acfs <- vapply(seq_len(nrow(series)), function(i){
-            acf(series[i, ], lag.max = max(lags), plot = FALSE,
+        acfs <- vapply(seq_len(nrow(x)), function(i){
+            acf(x[i, ], lag.max = max(lags), plot = FALSE,
                 na.action = na.pass)[["acf"]][lags + 1L]
         }, numeric(length(lags)))
-        present <- !is.na(series[1L, ])
+        # Number of sample pairs that are 'lag' time steps apart
+        present <- !is.na(x[1L, ])
         n_pairs <- vapply(lags, function(l){
             sum(present[seq_len(n - l)] & present[(l + 1L):n])
         }, numeric(1))
         data.frame(
-            FeatureID = rep(rownames(mat), each = length(lags)),
-            group = subject[idx[1L]],
-            lag = rep(lags, nrow(mat)),
-            time.lag = rep(lags * step, nrow(mat)),
+            FeatureID = rep(rownames(x), each = length(lags)),
+            group = s,
+            lag = rep(lags, nrow(x)),
+            time_lag = rep(lags * time.step, nrow(x)),
             acf = as.vector(acfs),
-            n.pairs = rep(n_pairs, nrow(mat)))
+            n_pairs = rep(n_pairs, nrow(x)))
     })
-    do.call(rbind, unname(res))
+    return(do.call(rbind, res))
 }
