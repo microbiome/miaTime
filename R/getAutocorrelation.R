@@ -184,13 +184,15 @@ setMethod("getAutocorrelation", signature = c(x = "SummarizedExperiment"),
     res <- lapply(names(series), function(s){
         x <- series[[s]]
         n <- ncol(x)
-        # The default largest lag is the same as in acf().
-        lags <- seq_len(min(max.lag %||% floor(10 * log10(n)), n - 1L))
-        acfs <- vapply(seq_len(nrow(x)), function(i){
-            acf(x[i, ], lag.max = max(lags), plot = FALSE,
-                na.action = na.pass)[["acf"]][lags + 1L]
-        }, numeric(length(lags)))
-        # Number of sample pairs that are 'lag' time steps apart
+        # acf() returns lags 0 to max.lag; drop lag 0
+        acfs <- lapply(seq_len(nrow(x)), function(i){
+            acf(x[i, ], lag.max = max.lag, plot = FALSE,
+                na.action = na.pass)[["acf"]][-1]
+        })
+        lags <- seq_along(acfs[[1L]])
+        # Number of observations behind each autocorrelation: pairs of
+        # time steps 'lag' apart where both have a sample (time steps
+        # without a sample are NA columns)
         present <- !is.na(x[1L, ])
         n_pairs <- vapply(lags, function(l){
             sum(present[seq_len(n - l)] & present[(l + 1L):n])
@@ -200,7 +202,7 @@ setMethod("getAutocorrelation", signature = c(x = "SummarizedExperiment"),
             group = s,
             lag = rep(lags, nrow(x)),
             time_lag = rep(lags * time.step, nrow(x)),
-            acf = as.vector(acfs),
+            acf = unlist(acfs),
             n_pairs = rep(n_pairs, nrow(x)))
     })
     return(do.call(rbind, res))
