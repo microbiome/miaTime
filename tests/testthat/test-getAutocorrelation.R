@@ -57,6 +57,15 @@ test_that("getAutocorrelation treats missing time points as missing", {
     expect_equal(res[["acf"]][1L], 0.7, tolerance = 0.1)
 })
 
+test_that("getAutocorrelation counts the pairs of each feature", {
+    na_se <- SummarizedExperiment(
+        assays = list(counts = rbind(a = ar, b = replace(ar, 2, NA))),
+        colData = DataFrame(t = seq_len(n) * 2))
+    res <- getAutocorrelation(na_se, time.col = "t", max.lag = 1)
+    # The NA in b removes the pairs (1, 2) and (2, 3).
+    expect_equal(res[["n_pairs"]], c(n - 1, n - 3))
+})
+
 test_that("getAutocorrelation works per subject and averages replicates", {
     expect_message(
         res <- getAutocorrelation(tse, time.col = "Time.hr", group = "Vessel",

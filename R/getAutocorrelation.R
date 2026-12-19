@@ -25,8 +25,8 @@
 #' \code{getAutocorrelation} returns a \code{DataFrame} with one row per
 #' feature, subject and lag, and the columns \code{FeatureID}, \code{group}
 #' (when given), \code{lag} (in time steps), \code{time_lag} (in the units of
-#' \code{time.col}), \code{acf} and \code{n_pairs} (the pairs of samples that
-#' contribute to the estimate). \code{addAutocorrelation} returns \code{x}
+#' \code{time.col}), \code{acf} and \code{n_pairs} (the pairs of values of the
+#' feature behind the estimate). \code{addAutocorrelation} returns \code{x}
 #' with the table in its \code{metadata}.
 #'
 #' @inheritParams addBaselineDivergence
@@ -191,19 +191,19 @@ setMethod("getAutocorrelation", signature = c(x = "SummarizedExperiment"),
         })
         lags <- seq_along(acfs[[1L]])
         # Number of observations behind each autocorrelation: pairs of
-        # time steps 'lag' apart where both have a sample (time steps
-        # without a sample are NA columns)
-        present <- !is.na(x[1L, ])
+        # values 'lag' time steps apart where neither is NA, per feature
+        present <- !is.na(x)
         n_pairs <- vapply(lags, function(l){
-            sum(present[seq_len(n - l)] & present[(l + 1L):n])
-        }, numeric(1))
+            rowSums(present[, seq_len(n - l), drop = FALSE] &
+                present[, (l + 1L):n, drop = FALSE])
+        }, numeric(nrow(x)))
         data.frame(
             FeatureID = rep(rownames(x), each = length(lags)),
             group = s,
             lag = rep(lags, nrow(x)),
             time_lag = rep(lags * time.step, nrow(x)),
             acf = unlist(acfs),
-            n_pairs = rep(n_pairs, nrow(x)))
+            n_pairs = as.vector(t(n_pairs)))
     })
     return(do.call(rbind, res))
 }

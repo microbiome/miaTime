@@ -57,8 +57,8 @@ Lags are at most \code{n - 1}. (Default: \code{NULL})}
 \code{getAutocorrelation} returns a \code{DataFrame} with one row per
 feature, subject and lag, and the columns \code{FeatureID}, \code{group}
 (when given), \code{lag} (in time steps), \code{time_lag} (in the units of
-\code{time.col}), \code{acf} and \code{n_pairs} (the pairs of samples that
-contribute to the estimate). \code{addAutocorrelation} returns \code{x}
+\code{time.col}), \code{acf} and \code{n_pairs} (the pairs of values of the
+feature behind the estimate). \code{addAutocorrelation} returns \code{x}
 with the table in its \code{metadata}.
 }
 \description{
