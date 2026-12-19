@@ -1,3 +1,6 @@
+Changes in version 1.5.x
++ Added getAutocorrelation and addAutocorrelation
+
 Changes in version 1.5.5 (2026-12-09)
 + Added getTurnover and addTurnover
 
