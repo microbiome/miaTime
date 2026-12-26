@@ -35,6 +35,11 @@
 #' wrong if the levels are related to the time of sampling. If the subjects
 #' have different peak times, the common curve may fit none of them.
 #'
+#' The test looks for one cosine shape. It finds short pulses and asymmetric
+#' rhythms less often, and the fitted peak time of an asymmetric rhythm can be
+#' hours away from its highest point. A large p-value does not show that there
+#' is no rhythm.
+#'
 #' The model treats the residuals of a subject as independent. In dense
 #' series, neighbouring samples resemble each other also without a rhythm, and
 #' the p-values are then too small. In simulated hourly series of six subjects
@@ -58,6 +63,13 @@
 #' or \code{group}. With \code{group}, samples of a subject at the same time
 #' are averaged, and a subject with a single value of a feature is left out,
 #' because it does not inform the curve.
+#'
+#' If values are missing because the feature was not detected, for example
+#' after taking the logarithm of zero, the times without the feature are lost,
+#' and a feature that is present for only a part of the cycle may get no result.
+#' Replace such values before the fit, for example with the \code{pseudocount}
+#' of \code{\link[mia:transformAssay]{transformAssay()}} or with the detection
+#' limit.
 #'
 #' @references
 #' Cornelissen G (2014) Cosinor-based rhythmometry. Theoretical Biology and
@@ -86,6 +98,8 @@
 #' A feature that does not vary within subjects has amplitude 0 and no peak
 #' time or p-value (\code{NA}). A feature with values from too few times of
 #' the cycle gets \code{NA}, apart from \code{n_samples}.
+#' If there are only two values more than subjects, the curve is returned
+#' without p-values.
 #' \code{addRhythm} adds these columns to \code{rowData(x)}, with \code{name}
 #' and an underscore before each column name.
 #'
@@ -211,6 +225,10 @@ setMethod("addRhythm", signature = c(x = "SummarizedExperiment"),
 # time are not independent, so they are averaged (if average = TRUE).
 .prepare_data_for_rhythm <- function(mat, time, subject, average){
     # Infinite values, such as the logarithm of zero, count as missing
+    if( any(is.infinite(mat)) ){
+        message("Infinite values are treated as missing. If they are ",
+            "logarithms of zero, consider a pseudocount.")
+    }
     mat[!is.finite(mat)] <- NA
     keep <- is.finite(time) & !is.na(subject)
     if( !all(keep) ){

@@ -206,6 +206,23 @@ test_that("getRhythm handles features that cannot be tested", {
     expect_true(is.na(res[["pval"]]))
 })
 
+test_that("getRhythm tells about infinite values", {
+    # A feature that is absent for half of the day
+    counts <- ifelse(time %% 24 %in% c(4, 8, 12), 100, 0)
+    counts[time %% 24 == 8] <- 200
+    x <- make_se(rbind(counts, 100), time, subject)
+    expect_no_message(res <- getRhythm(x, time.col = "time", period = 24,
+        group = "subject"))
+    expect_equal(res[["peak_time"]][[1]], 8)
+    expect_lt(res[["pval"]][[1]], 0.05)
+    # The logarithm of zero is infinite, and the other times are too few
+    assay(x, "counts") <- log10(assay(x, "counts"))
+    expect_message(res <- getRhythm(x, time.col = "time", period = 24,
+        group = "subject"), "Infinite values")
+    expect_true(is.na(res[["amplitude"]][[1]]))
+    expect_equal(res[["n_samples"]], c(36, 72))
+})
+
 test_that("getRhythm works with one subject", {
     one <- se[, se$subject == "S1"]
     expect_equal(
