@@ -192,7 +192,6 @@ setMethod("getCox", signature(x = "SummarizedExperiment"),
 #' @importFrom ggplot2 ggplot aes .data geom_segment geom_point geom_step labs
 #'     theme_minimal
 #' @importFrom survival Surv survfit
-#' @importFrom stats median
 #' @export
 plot.miatime_cox <- function(x, type = c("coef", "survival"), ...){
     type <- match.arg(type)
@@ -470,7 +469,7 @@ plot.miatime_cox <- function(x, type = c("coef", "survival"), ...){
 # Plot survival curve
 .plot_cox_survival <- function(x){
     risk <- ifelse(
-        x[["risk_scores"]] > median(x[["risk_scores"]]), "high", "low")
+        x[["risk_scores"]] > stats::median(x[["risk_scores"]]), "high", "low")
     if( length(unique(risk)) < 2L ){
         stop("The risk scores do not split the samples into two groups.",
             call. = FALSE)

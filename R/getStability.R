@@ -226,13 +226,14 @@ setMethod("getStability", signature = c(x = "SummarizedExperiment"),
     # If reference was not provided, calculate default reference values,
     # i.e, median for each feature and system.
     df <- df |> group_by(across(all_of(c(group, "FeatureID")))) |>
-        mutate(!!ref.name := median(.data[[assay.type]], na.rm = TRUE)) |>
+        mutate(!!ref.name := stats::median(
+            .data[[assay.type]], na.rm = TRUE)) |>
         ungroup()
     return(df)
 }
 
 # This function adds user-specified reference values to the data.
-#' @importFrom stats setNames median
+#' @importFrom stats setNames
 .custom_reference_for_stability <- function(df, x, reference, group, ref.name){
     # This following line is to suppress "no visible binding for" messages
     # in cmdcheck
