@@ -14,6 +14,7 @@ reference:
   - getStability
   - getBimodality
   - getAutocorrelation
+  - getFate
 
 - title: Sampling
   contents:
