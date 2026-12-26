@@ -21,6 +21,16 @@ setGeneric("getStepwiseDivergence", signature = c("x"), function(x, ...)
 setGeneric("addStepwiseDivergence", signature = "x", function(x, ...)
     standardGeneric("addStepwiseDivergence"))
 
+#' @rdname getTurnover
+#' @export
+setGeneric("getTurnover", signature = "x", function(x, ...)
+    standardGeneric("getTurnover"))
+
+#' @rdname getTurnover
+#' @export
+setGeneric("addTurnover", signature = "x", function(x, ...)
+    standardGeneric("addTurnover"))
+
 #' @rdname getBimodality
 #' @export
 setGeneric("getBimodality", signature = "x", function(x, ...)
@@ -51,20 +61,30 @@ setGeneric("getStability", signature = "x", function(x, ...)
 setGeneric("addStability", signature = "x", function(x, ...)
     standardGeneric("addStability"))
 
-#' @rdname getSurvival
+#' @rdname getCox
 #' @export
-setGeneric("getSurvival", signature = "x", function(x, ...)
-    standardGeneric("getSurvival"))
+setGeneric("getCox", signature = "x", function(x, ...)
+    standardGeneric("getCox"))
 
-#' @rdname getSurvival
+#' @rdname getCox
 #' @export
-setGeneric("addSurvival", signature = "x", function(x, ...)
-    standardGeneric("addSurvival"))
+setGeneric("addCox", signature = "x", function(x, ...)
+    standardGeneric("addCox"))
 
 #' @rdname getSamplingSummary
 #' @export
 setGeneric("getSamplingSummary", signature = "x", function(x, ...)
     standardGeneric("getSamplingSummary"))
+
+#' @rdname getAutocorrelation
+#' @export
+setGeneric("getAutocorrelation", signature = "x", function(x, ...)
+    standardGeneric("getAutocorrelation"))
+
+#' @rdname getAutocorrelation
+#' @export
+setGeneric("addAutocorrelation", signature = "x", function(x, ...)
+    standardGeneric("addAutocorrelation"))
 
 #' @rdname getVariogram
 #' @export

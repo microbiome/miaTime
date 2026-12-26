@@ -1,7 +1,7 @@
 Package: miaTime
 Type: Package
 Title: Microbiome Time Series Analysis
-Version: 1.5.2
+Version: 1.5.6
 Authors@R:
      c(person(given = "Leo", family = "Lahti", role = c("aut"),
               email = "leo.lahti@iki.fi",
@@ -28,6 +28,7 @@ Depends:
 Imports:
     BiocParallel,
     dplyr,
+    ggplot2,
     glmnet,
     methods,
     minpack.lm,
@@ -41,7 +42,6 @@ Imports:
 Suggests:
     BiocStyle,
     devtools,
-    ggplot2,
     knitr,
     lubridate,
     miaViz,

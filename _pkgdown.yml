@@ -5,6 +5,7 @@ reference:
   contents:
   - getBaselineDivergence
   - getStepwiseDivergence
+  - getTurnover
   - getRankShift
 
 - title: Variogram
@@ -17,6 +18,7 @@ reference:
   - getShortTermChange
   - getStability
   - getBimodality
+  - getAutocorrelation
 
 - title: Sampling
   contents:
@@ -24,7 +26,7 @@ reference:
 
 - title: Survival
   contents:
-  - getSurvival
+  - getCox
 
 - title: Datasets
   contents:
@@ -40,3 +42,7 @@ reference:
 - title: Package
   contents:
   - miaTime-package
+
+- title: Deprecated
+  contents:
+  - deprecate
