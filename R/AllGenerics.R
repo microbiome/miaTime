@@ -95,3 +95,13 @@ setGeneric("getRankShift", signature = "x", function(x, ...)
 #' @export
 setGeneric("addRankShift", signature = "x", function(x, ...)
     standardGeneric("addRankShift"))
+
+#' @rdname getFate
+#' @export
+setGeneric("getFate", signature = "x", function(x, ...)
+    standardGeneric("getFate"))
+
+#' @rdname getFate
+#' @export
+setGeneric("addFate", signature = "x", function(x, ...)
+    standardGeneric("addFate"))
