@@ -62,7 +62,6 @@ setMethod("getSamplingSummary", signature = c(x = "SummarizedExperiment"),
 ################################ HELP FUNCTIONS ################################
 
 # Summarize the time points of a single group
-#' @importFrom stats median
 .summarize_sampling <- function(time){
     time_points <- sort(unique(time[!is.na(time)]))
     gaps <- diff(time_points)
@@ -72,7 +71,7 @@ setMethod("getSamplingSummary", signature = c(x = "SummarizedExperiment"),
         start = if( length(time_points) ) min(time_points) else NA_real_,
         end = if( length(time_points) ) max(time_points) else NA_real_,
         min_gap = if( length(gaps) ) min(gaps) else NA_real_,
-        median_gap = if( length(gaps) ) median(gaps) else NA_real_,
+        median_gap = if( length(gaps) ) stats::median(gaps) else NA_real_,
         max_gap = if( length(gaps) ) max(gaps) else NA_real_
     )
     res[["span"]] <- res[["end"]] - res[["start"]]
