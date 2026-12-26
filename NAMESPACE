@@ -6,6 +6,7 @@ export(addBaselineDivergence)
 export(addBimodality)
 export(addCox)
 export(addRankShift)
+export(addRhythm)
 export(addShortTermChange)
 export(addStability)
 export(addStepwiseDivergence)
@@ -16,6 +17,7 @@ export(getBaselineDivergence)
 export(getBimodality)
 export(getCox)
 export(getRankShift)
+export(getRhythm)
 export(getSamplingSummary)
 export(getShortTermChange)
 export(getStability)
@@ -27,6 +29,7 @@ exportMethods(addBaselineDivergence)
 exportMethods(addBimodality)
 exportMethods(addCox)
 exportMethods(addRankShift)
+exportMethods(addRhythm)
 exportMethods(addShortTermChange)
 exportMethods(addStability)
 exportMethods(addStepwiseDivergence)
@@ -37,6 +40,7 @@ exportMethods(getBaselineDivergence)
 exportMethods(getBimodality)
 exportMethods(getCox)
 exportMethods(getRankShift)
+exportMethods(getRhythm)
 exportMethods(getSamplingSummary)
 exportMethods(getShortTermChange)
 exportMethods(getStability)
@@ -86,12 +90,17 @@ importFrom(glmnet,
 )
 importFrom(stats,
   acf,
+  ave,
   coef,
   density,
   dnorm,
   lm,
+  lm.fit,
   median,
   na.pass,
+  p.adjust,
+  p.adjust.methods,
+  pf,
   predict,
   rnorm,
   setNames
