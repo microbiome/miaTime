@@ -63,6 +63,18 @@ jobs:
     - name: Install treelayout and tidytree from CRAN (temporary)
       if: ${{ matrix.config.cont != null }}
       run: Rscript -e 'install.packages(c("treelayout", "tidytree"), repos = "https://cloud.r-project.org")'
+    # R CMD check looks up the dependencies of dependencies in options(repos),
+    # which holds only CRAN in the container. It then cannot see that mia brings
+    # in XVector (through Biostrings), which SilvermanAGutData uses, and gives a
+    # warning. Add the Bioconductor repositories.
+    - name: Add the Bioconductor repositories to options(repos)
+      if: ${{ matrix.config.cont != null }}
+      run: |
+        repos <- BiocManager::repositories()
+        code <- paste(deparse(repos), collapse = " ")
+        cat("options(repos = ", code, ")\n", sep = "", file = "~/.Rprofile", append = TRUE)
+        print(repos)
+      shell: Rscript {0}
     - uses: neurogenomics/rworkflows@master
       with:
         run_bioccheck: ${{ false }}
