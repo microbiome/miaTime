@@ -86,6 +86,16 @@ setGeneric("getAutocorrelation", signature = "x", function(x, ...)
 setGeneric("addAutocorrelation", signature = "x", function(x, ...)
     standardGeneric("addAutocorrelation"))
 
+#' @rdname getVariogram
+#' @export
+setGeneric("getVariogram", signature = "x", function(x, ...)
+    standardGeneric("getVariogram"))
+
+#' @rdname getVariogram
+#' @export
+setGeneric("addVariogram", signature = "x", function(x, ...)
+    standardGeneric("addVariogram"))
+
 #' @rdname getRankShift
 #' @export
 setGeneric("getRankShift", signature = "x", function(x, ...)
