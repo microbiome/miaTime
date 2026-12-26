@@ -86,7 +86,7 @@ test_that("getFate returns abundances and numbers of samples", {
 test_that("getFate works with two windows", {
     x <- se[, se$window != "during"]
     # A window without samples is not dropped silently
-    expect_error(fates(x), "every window")
+    expect_error(fates(x), "levels without samples: during")
     x$window <- droplevels(x$window)
     res <- getFate(x, window.col = "window")
     expect_identical(as.character(res[["fate"]]),
@@ -94,6 +94,33 @@ test_that("getFate works with two windows", {
     expect_identical(res[["FeatureID"]], c("a", "b", "c", "d", "e", "g"))
     expect_identical(levels(res[["fate"]]), c("kept", "lost", "new"))
     expect_false("n_during" %in% colnames(res))
+    # No value of a after, and none of c before: a can be kept or lost, and c
+    # can be lost or never present
+    assay(x, "counts")["a", 3:4] <- NA
+    assay(x, "counts")["c", 1:2] <- NA
+    expect_message(res <- fates(x), "2 fate\\(s\\) are unknown")
+    expect_identical(res, c(b = "kept", d = "lost", e = "new", g = "new"))
+})
+
+test_that("getFate checks the order of the windows", {
+    # Alphabetical levels: after, before, during
+    x <- se
+    x$window <- factor(as.character(x$window))
+    expect_error(fates(x, time.col = "time"), "not in the order of 'time.col'")
+    expect_message(fates(x), "after, before, during")
+    # Also with two windows
+    x <- x[, x$window != "during"]
+    x$window <- droplevels(x$window)
+    expect_error(fates(x, time.col = "time"), "after, before")
+    # One subject of two with the wrong order
+    x <- make_se(cbind(counts, counts), c("s1", "s2"))
+    x$time[x$subject == "s2"] <- 6:1
+    expect_error(fates(x, group = "subject", time.col = "time"),
+        "in 1 subject")
+    # The right order, with a missing time and a time shared by two windows
+    x <- se
+    x$time <- c(NA, 2, 2, 3, 4, 5)
+    expect_identical(fates(x, time.col = "time"), fates(se))
 })
 
 test_that("getFate works per subject", {
@@ -117,6 +144,21 @@ test_that("getFate works per subject", {
         out <- getFate(y, window.col = "window", group = "subject"),
         "1 of 2 subjects")
     expect_equal(out, res[res[["subject"]] == "s1", ])
+    # And a subject with too few samples; its name is given
+    y <- x[, -12]
+    expect_message(out <- getFate(y, window.col = "window", group = "subject",
+        n.samples = 2, time.col = "time"), "at least 2 sample.*left out: s2")
+    expect_equal(out, res[res[["subject"]] == "s1", ])
+    # Subjects can be a factor or numbers
+    y <- x
+    y$subject <- factor(y$subject, levels = c("s2", "s1"))
+    out <- getFate(y, window.col = "window", group = "subject")
+    expect_identical(out[["subject"]], rep(c("s2", "s1"), each = 7))
+    expect_equal(out[8:14, ], res[1:7, ])
+    y$subject <- rep(c(10, 2), each = 6)
+    out <- getFate(y, window.col = "window", group = "subject")
+    expect_identical(out[["subject"]], rep(c("2", "10"), each = 7))
+    expect_identical(out[["fate"]][8:14], res[["fate"]][1:7])
     # Samples without a subject are not used
     y <- x
     y$subject[y$subject == "s2"] <- NA
@@ -141,6 +183,17 @@ test_that("getFate warns about unequal numbers of samples", {
     # The last samples are chosen by time, not by their order
     expect_identical(fates(se[, 6:1], n.samples = 1, time.col = "time"),
         fates(se, n.samples = 1, time.col = "time"))
+    # Of two samples at the same time, the first is taken: b is present in the
+    # first sample before, but not in the second
+    x <- se
+    x$time <- c(2, 2, 3, 4, 5, 6)
+    expect_identical(fates(x, n.samples = 1, time.col = "time")[["b"]],
+        "regained")
+    # Two samples in each window of one subject, one in those of the other
+    x <- make_se(cbind(counts, counts), c("s1", "s2"))[, c(1:6, 8, 10, 12)]
+    expect_warning(fates(x, group = "subject"), "different numbers of samples")
+    expect_no_warning(
+        fates(x, group = "subject", n.samples = 1, time.col = "time"))
 })
 
 test_that("getFate handles missing values", {
@@ -154,7 +207,7 @@ test_that("getFate handles missing values", {
     mat["e", 1:2] <- NA
     # No value after: f can be transient or new
     mat["f", 5:6] <- NA
-    expect_message(res <- fates(make_se(mat)), "The fate of 3 feature")
+    expect_message(res <- fates(make_se(mat)), "3 fate\\(s\\) are unknown")
     expect_identical(res,
         c(b = "regained", c = "lost", d = "lost", g = "new"))
     res <- suppressMessages(getFate(make_se(mat), window.col = "window"))
@@ -190,7 +243,7 @@ test_that("getFate finds the fates of taxa in artificial guts", {
     # All samples: more taxa before, and more of them look lost
     expect_warning(
         res <- getFate(tse, window.col = "window", group = "Vessel"),
-        "4 subject\\(s\\) have different numbers of samples")
+        "different numbers of samples")
     res <- table(res[["Vessel"]], res[["fate"]])
     expect_equal(as.vector(res["1", ]), c(48, 8, 85, 29, 6))
     expect_equal(as.vector(res["4", ]), c(48, 19, 99, 11, 1))

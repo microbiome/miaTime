@@ -36,7 +36,9 @@ results. (Default: \code{"fate"})}
 
 \item{window.col}{\code{Character scalar}. Specifies a factor from
 \code{colData(x)} with two or three levels in the order of time: before,
-(during) and after. Samples with \code{NA} are not used.}
+(during) and after. The levels of a factor made from text are in alphabetical
+order; set them with \code{factor(x, levels = ...)}. Samples with \code{NA}
+are not used.}
 
 \item{assay.type}{\code{Character scalar}. Specifies which assay values are
 used. (Default: \code{"counts"})}
@@ -52,11 +54,14 @@ considered present. (Default: \code{0})}
 \item{n.samples}{\code{NULL} or \code{Integer scalar}. If specified, only
 the last \code{n.samples} samples of each window are used, and subjects
 with fewer are left out. Requires \code{time.col}; samples without a time
-are not used. If \code{NULL}, all samples are used. (Default: \code{NULL})}
+are not used. Samples at the same time are counted separately, and the first
+of them in \code{x} are taken first. If \code{NULL}, all samples are used.
+(Default: \code{NULL})}
 
 \item{time.col}{\code{NULL} or \code{Character scalar}. Specifies a column
-from \code{colData(x)} with the sampling times. Only used with
-\code{n.samples}. (Default: \code{NULL})}
+from \code{colData(x)} with the sampling times. Used to check the order of
+the windows and to find the last \code{n.samples} samples.
+(Default: \code{NULL})}
 }
 \value{
 \code{getFate} returns a \code{DataFrame} with one row per subject and
@@ -64,7 +69,8 @@ feature present in any window, and the columns \code{FeatureID},
 \code{group} (when given), \code{fate}, \code{mean_before} and
 \code{mean_after} (the mean abundance in the first and last window, in the
 units of \code{assay.type}), and \code{n_before}, \code{n_during} (with
-three windows) and \code{n_after} (the number of samples used).
+three windows) and \code{n_after} (the number of samples of the subject used
+in each window).
 \code{addFate} returns \code{x} with the table in its \code{metadata}.
 }
 \description{
@@ -83,16 +89,20 @@ A feature is present in a window when its abundance is above
 }
 With two windows, before and after, a feature present in both is kept, and
 regained and transient features cannot be told. Features present in no
-window are left out.
+window are left out. Taur et al. (2018) and Xue et al. (2023) used similar
+classes to describe recovery after antibiotics.
 
 Absent means not detected. More samples or reads in a window find more
 rare features, and this alone changes the fates: with more samples before,
 more features look lost; with more samples after, more look new; and with
-few samples during, more look regained. Give \code{n.samples} to use the
-same number of samples in every window. For unequal sequencing depth, use
-\code{\link[mia:rarefyAssay]{rarefyAssay()}} first or a higher
-\code{detection}. Some features look lost or new even without a
-perturbation, so compare with control subjects that have the same windows.
+few samples during, more look regained. Subjects with different numbers of
+samples cannot be compared either. Give \code{n.samples} to use the same
+number of samples in every window of every subject. For unequal sequencing
+depth, use \code{\link[mia:rarefyAssay]{rarefyAssay()}} first or a higher
+\code{detection}. When one feature blooms, rare features can fall below
+detection without being lost, and rarefying does not correct this. Some
+features look lost or new even without a perturbation, so compare with
+control subjects that have the same windows.
 
 Subjects without samples in every window are left out, with a message.
 Missing values are ignored, and samples with only missing values are not
@@ -103,7 +113,8 @@ window, the feature is left out for that subject, with a message.
 library(miaTime)
 
 # Daily samples of four artificial guts. The feed of vessels 1 and 2 was
-# disrupted between days 11 and 13; vessels 3 and 4 are controls.
+# found blocked on day 13, and this could have started any time after day
+# 11; vessels 3 and 4 are controls.
 data(SilvermanAGutData)
 tse <- SilvermanAGutData
 tse <- tse[, tse$SampleType == "Daily" &
