@@ -76,6 +76,16 @@ setGeneric("addCox", signature = "x", function(x, ...)
 setGeneric("getSamplingSummary", signature = "x", function(x, ...)
     standardGeneric("getSamplingSummary"))
 
+#' @rdname getAutocorrelation
+#' @export
+setGeneric("getAutocorrelation", signature = "x", function(x, ...)
+    standardGeneric("getAutocorrelation"))
+
+#' @rdname getAutocorrelation
+#' @export
+setGeneric("addAutocorrelation", signature = "x", function(x, ...)
+    standardGeneric("addAutocorrelation"))
+
 #' @rdname getVariogram
 #' @export
 setGeneric("getVariogram", signature = "x", function(x, ...)
