@@ -197,7 +197,7 @@ setMethod("getCox", signature(x = "SummarizedExperiment"),
 plot.miatime_cox <- function(x, type = c("coef", "survival"), ...){
     type <- match.arg(type)
     if( type == "coef" ){
-        p <- .plot_cox_coef(x, coefs)
+        p <- .plot_cox_coef(x)
     } else {
         p <- .plot_cox_survival(x)
 
@@ -449,7 +449,7 @@ plot.miatime_cox <- function(x, type = c("coef", "survival"), ...){
 }
 
 # Plot cox models coefficient
-.plot_cox_coef <- function(x, coefs){
+.plot_cox_coef <- function(x){
     coefs <- sort(x[["coef"]][x[["coef"]] != 0])
     if( length(coefs) == 0L ){
         stop("The model has no features with a nonzero coefficient.",
