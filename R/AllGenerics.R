@@ -86,6 +86,16 @@ setGeneric("getAutocorrelation", signature = "x", function(x, ...)
 setGeneric("addAutocorrelation", signature = "x", function(x, ...)
     standardGeneric("addAutocorrelation"))
 
+#' @rdname getFeatureIndices
+#' @export
+setGeneric("getFeatureIndices", signature = "x", function(x, ...)
+    standardGeneric("getFeatureIndices"))
+
+#' @rdname getFeatureIndices
+#' @export
+setGeneric("addFeatureIndices", signature = "x", function(x, ...)
+    standardGeneric("addFeatureIndices"))
+
 #' @rdname getRankShift
 #' @export
 setGeneric("getRankShift", signature = "x", function(x, ...)
