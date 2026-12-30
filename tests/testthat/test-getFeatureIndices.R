@@ -54,3 +54,17 @@ test_that("addFeatureIndices adds the indices to rowData", {
     expect_equal(rowData(x)[["cv_all"]], getFeatureIndices(tse,
         assay.type = "relabundance", index = "cv")[["cv"]])
 })
+
+test_that("getFeatureIndices and addFeatureIndices work with altexp", {
+    x <- tse
+    altExp(x, "subset") <- tse[1:5, ]
+    index <- c("cv", "bimodality", "stability")
+    ref <- getFeatureIndices(tse[1:5, ], assay.type = "relabundance",
+        index = index, time.col = "Time.hr")
+    res <- getFeatureIndices(x, assay.type = "relabundance",
+        index = index, time.col = "Time.hr", altexp = "subset")
+    expect_equal(res, ref)
+    res <- addFeatureIndices(x, assay.type = "relabundance",
+        index = index, time.col = "Time.hr", altexp = "subset")
+    expect_equal(as.list(rowData(res)[, index]), as.list(ref))
+})

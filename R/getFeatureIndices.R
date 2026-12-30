@@ -94,9 +94,9 @@ setMethod("addFeatureIndices", signature = c(x = "SummarizedExperiment"),
     function(x, assay.type = "counts", index = c(
             "variance", "cv", "skewness", "kurtosis", "bimodality"),
             name = index, group = NULL, ...){
-        x <- .check_and_get_altExp(x, ...)
         res <- .get_feature_indices(x, assay.type, index, name, group, ...)
         res <- as.list(res)
+        x <- .check_and_get_altExp(x, ...)
         x <- .add_values_to_colData(x, unname(res), names(res), MARGIN = 1L)
         return(x)
     }
@@ -112,7 +112,9 @@ setMethod("addFeatureIndices", signature = c(x = "SummarizedExperiment"),
     kurtosis = function(v) .calculate_kurtosis(v)
 )
 
-.get_feature_indices <- function(x, assay.type, index, name, group, ...){
+# altexp is a separate argument so that it is not passed on in '...'.
+.get_feature_indices <- function(
+        x, assay.type, index, name, group, ..., altexp = NULL){
     supported <- c(names(.feature_index_functions), "bimodality", "stability")
     temp <- .check_input(index, list("character vector"), supported)
     temp <- .check_input(name, list("character vector"),
@@ -120,9 +122,9 @@ setMethod("addFeatureIndices", signature = c(x = "SummarizedExperiment"),
     if( anyDuplicated(index) ){
         stop("'index' must not include duplicates.", call. = FALSE)
     }
+    x <- .check_and_get_altExp(x, altexp = altexp)
     temp <- .check_input(
         group, list(NULL, "character scalar"), colnames(colData(x)))
-    x <- .check_and_get_altExp(x, ...)
     .check_assay_present(assay.type, x)
     res <- mapply(function(i, nm){
         switch(i,
